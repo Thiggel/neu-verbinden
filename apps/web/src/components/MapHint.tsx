@@ -92,18 +92,19 @@ export function MapHint({
         >
           Anleitung
         </button>
-        {/* The label takes the button's width and wraps inside it; at its own
-            width it pushed "Anleitung" away to the left. */}
-        <div className="flex flex-col gap-1">
+        {/* The button stretches to the label's width, so that the two share
+            their edges and the label is centred under it rather than reaching
+            out to one side and pushing "Anleitung" away. */}
+        <div className="flex flex-col gap-2">
           <button className="btn btn-primary" onClick={close}>
             Verstanden
           </button>
-          <label className="flex w-0 min-w-full cursor-pointer items-start justify-center gap-1.5 text-[11px] leading-tight text-muted">
+          <label className="flex cursor-pointer items-center justify-center gap-1.5 whitespace-nowrap text-[11.5px] leading-none text-muted">
             <input
               type="checkbox"
               checked={never}
               onChange={(e) => setNever(e.target.checked)}
-              className="mt-px h-3 w-3 shrink-0 accent-slate-900 dark:accent-slate-100"
+              className="m-0 h-3 w-3 shrink-0 accent-slate-900 dark:accent-slate-100"
             />
             nicht mehr anzeigen
           </label>
