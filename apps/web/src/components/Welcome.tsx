@@ -15,18 +15,17 @@ import { openFeedback } from "@/components/Feedback";
 import { NetworkMark } from "@/components/NetworkMark";
 
 const KEY = "hh-welcomed";
-const DOCS = "https://github.com/Thiggel/neu-verbinden/blob/main/docs";
+const REPO = "https://github.com/Thiggel/neu-verbinden";
+const DOCS = `${REPO}/blob/main/docs`;
 
 export function Welcome({
   templates,
   onPick,
   onTour,
-  city = "Hamburg",
 }: {
   templates: ScenarioTemplate[];
   onPick: (id: string) => void;
   onTour: () => void;
-  city?: string;
 }) {
   const [open, setOpen] = useState(false);
 
@@ -76,16 +75,16 @@ export function Welcome({
           id="welcome-title"
           className="text-center text-[24px] font-semibold leading-tight sm:text-[26px]"
         >
-          Wie würdest du {city} verbinden?
+          Wie würdest Du den ÖPNV in deiner Stadt verbessern?
         </h1>
 
         <div className="mt-3 space-y-3 text-[14.5px] leading-relaxed">
           <p>
-            In Hamburg und Berlin wird derzeit viel über die U5 und über neue
-            Straßenbahnen diskutiert, und fast immer stellt sich dabei die
-            Frage, weshalb solche Vorhaben so teuer sind und so lange dauern.
-            Weil sich diese Frage ohne konkrete Zahlen kaum beantworten lässt,
-            habe ich diese Seite gebaut, auf der sich jede und jeder interaktiv
+            In Hamburg (und Berlin) wird derzeit viel über Vorhaben wie die U5
+            und über neue Straßenbahnen diskutiert, und fast immer stellt sich
+            dabei die Frage, weshalb solche Vorhaben so teuer sind und so lange
+            dauern. Weil sich diese Frage ohne konkrete Zahlen kaum beantworten
+            lässt, habe ich diese Seite gebaut, auf der sich jede:r interaktiv
             ein eigenes Bild machen kann.
           </p>
           <p>
@@ -93,7 +92,7 @@ export function Welcome({
             auch sein mögen, als U-Bahn, S-Bahn oder Straßenbahn in die Karte
             zeichnen und dabei sofort sehen, was sie ungefähr kosten würden,
             wann sie fertig sein könnten, wem sie nützen und wie machbar sie
-            wären. Auf diese Weise, so hoffe ich, können wir gemeinsam an der
+            wären. Auf diese Weise (hoffe ich) können wir gemeinsam an unserer
             Willensbildung arbeiten, die solchen Entscheidungen vorausgehen
             sollte, und fertige Entwürfe lassen sich mit anderen teilen.
           </p>
@@ -104,7 +103,7 @@ export function Welcome({
             figures come from is one click away from it. */}
         <details className="group mt-4 rounded-xl border border-line">
           <summary className="flex cursor-pointer list-none items-center gap-2 rounded-xl px-3 py-2 text-[13px] font-medium transition-colors hover:bg-subtle [&::-webkit-details-marker]:hidden">
-            <span className="flex-1">Woher die Zahlen kommen</span>
+            <span className="flex-1">Quellen und Methodik</span>
             <span
               aria-hidden
               className="text-muted transition-transform group-open:rotate-90"
@@ -209,7 +208,21 @@ export function Welcome({
           </button>{" "}
           gibt. Ich hoffe, das hier hilft!
         </p>
-        <p className="mt-2 text-[14.5px] font-medium">Filipe Laitenberger</p>
+        <p className="mt-2 text-[14.5px] font-medium">– Filipe Laitenberger</p>
+        <p className="mt-3 text-[13px] leading-relaxed text-muted">
+          PS: Bisher werden Hamburg und Berlin unterstützt. Lasst es mich bitte
+          wissen, wenn Ihr auch andere Städte gerne haben würdet (oder werdet
+          Contributor auf{" "}
+          <a
+            className="underline hover:text-ink"
+            href={REPO}
+            target="_blank"
+            rel="noreferrer"
+          >
+            GitHub
+          </a>
+          ).
+        </p>
 
         <div className="mt-5 flex flex-col gap-2 sm:flex-row">
           <button

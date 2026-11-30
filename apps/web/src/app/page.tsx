@@ -815,7 +815,6 @@ export default function EditorPage() {
         templates={ui.templates}
         onPick={loadTemplate}
         onTour={() => setTour(true)}
-        city={ui.city?.name}
       />
       <Tour open={tour} onClose={() => setTour(false)} desktop={isDesktop} />
     </main>

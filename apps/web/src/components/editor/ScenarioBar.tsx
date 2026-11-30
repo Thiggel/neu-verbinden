@@ -88,6 +88,9 @@ export function ScenarioBar({
           you can change. A bare `select` reads as a form field; this reads as
           the title, and says it is a choice by looking like one that is shut. */}
       <div className="flex min-w-0 items-center gap-2 sm:justify-center">
+        {/* The site's emblem, as in the header of every other page. */}
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src="/icon.svg" alt="" width={24} height={24} className="h-6 w-6 shrink-0" />
         <h1 className="flex items-baseline gap-1.5 whitespace-nowrap text-[14px] font-semibold">
           {cities.length > 1 ? (
             <span data-tour="city" className="group relative inline-flex items-center gap-1 rounded-lg px-1.5 py-0.5 ring-1 ring-line transition-colors hover:bg-subtle focus-within:ring-2 focus-within:ring-ink/40">

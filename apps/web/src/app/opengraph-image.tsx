@@ -81,7 +81,7 @@ export default function Image() {
             marginTop: 18,
           }}
         >
-          Wie würdest du deine Stadt verbinden?
+          Wie würdest Du den ÖPNV in deiner Stadt verbessern?
         </div>
         <div
           style={{
