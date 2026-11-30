@@ -22,7 +22,7 @@ export function MapHint({
 }: {
   desktop: boolean;
   /**
-   * Whether the visitor has moved on, by starting the tour or a line. The note
+   * Whether the visitor has moved on, by starting the tour or picking a tool. The note
    * then closes for this visit, since coming back after the line is finished
    * would interrupt the one who has already found the controls.
    */

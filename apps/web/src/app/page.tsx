@@ -763,7 +763,7 @@ export default function EditorPage() {
             </button>
           )}
 
-          <MapHint desktop={isDesktop} hidden={tour || drawing > 0} onTour={startTour} />
+          <MapHint desktop={isDesktop} hidden={tour || drawing > 0 || ui.tool !== 'select'} onTour={startTour} />
 
           {/* Mobile / tablet floating controls (plan §21). */}
           {!isDesktop && (
