@@ -251,8 +251,12 @@ function Overview({
           label="Nutzen-Kosten"
           explain="bcr"
           value={<AnimatedNumber value={h.benefitCostRatio} format={ratio} />}
-          sub={h.benefitCostRatio >= 1 ? 'förderfähig nach GVFG' : 'unter der Förderschwelle'}
-          tone={h.benefitCostRatio >= 1 ? 'good' : 'bad'}
+          // No verdict at 1,0: the official threshold applies to the
+          // Standardisierte Bewertung, which this model reads well below (the
+          // decided projects, funded on official ratios above 1,0, come to about
+          // 0,6 here). Only a negative ratio is unambiguous.
+          sub="Modellwert, nicht amtlich"
+          tone={h.benefitCostRatio < 0 ? 'bad' : h.benefitCostRatio >= 1 ? 'good' : 'default'}
         />
       </div>
 
@@ -475,8 +479,8 @@ function Economics({ result }: { result: SimulationResult }) {
         <Metric label="Amortisation" value={a.paybackYear ?? 'nicht im Zeitraum'} sub="kumulierter Saldo positiv" />
         <Metric
           label="Bundesförderung"
-          value={f.federalFundingEligible ? eur(f.federalFundingEur) : 'nicht förderfähig'}
-          sub={f.federalFundingEligible ? 'GVFG-Bundesprogramm, modellhaft' : 'NKV unter 1,0'}
+          value={f.federalFundingEligible ? eur(f.federalFundingEur) : 'nicht angesetzt'}
+          sub={f.federalFundingEligible ? 'GVFG-Bundesprogramm, modellhaft' : 'Modell-NKV unter 1,0'}
         />
       </div>
 

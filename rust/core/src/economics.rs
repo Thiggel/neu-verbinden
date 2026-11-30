@@ -330,7 +330,7 @@ pub fn fiscal(
         federal_funding_eligible: eligible,
         notes: vec![
             format!(
-                "Eine Bundesförderung nach dem GVFG setzt unter anderem ein Nutzen-Kosten-Verhältnis über {} voraus, während es hier bei {} liegt.",
+                "Eine Bundesförderung nach dem GVFG setzt unter anderem ein Nutzen-Kosten-Verhältnis über {} nach der Standardisierten Bewertung voraus, die für beschlossene Vorhaben deutlich höhere Werte ergibt als dieses Modell, das hier auf {} kommt.",
                 de(f.federal_funding_min_bcr, 1),
                 de(benefit_cost_ratio, 2)
             ),

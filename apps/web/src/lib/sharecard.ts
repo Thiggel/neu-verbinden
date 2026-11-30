@@ -357,7 +357,7 @@ function drawPanel(
     [
       'NUTZEN-KOSTEN',
       stats.bcr > 0 ? stats.bcr.toFixed(2).replace('.', ',') : '–',
-      stats.bcr >= 1 ? 'förderfähig' : 'unter der Förderschwelle',
+      'Modellwert',
     ],
   ];
   const labelSize = u * 0.76;

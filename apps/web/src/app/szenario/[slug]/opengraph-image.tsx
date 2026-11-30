@@ -150,7 +150,7 @@ export default async function Image({ params }: { params: Promise<{ slug: string
         [
           'NUTZEN-KOSTEN',
           data.benefit_cost_ratio > 0 ? data.benefit_cost_ratio.toFixed(2).replace('.', ',') : '–',
-          data.benefit_cost_ratio >= 1 ? 'förderfähig' : 'unter der Förderschwelle',
+          'Modellwert',
         ],
       ]
     : [];
