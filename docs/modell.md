@@ -337,7 +337,11 @@ Wertschöpfung fehlt bislang eine Quelle, wie `docs/backlog.md` vermerkt.
 
 Die Förderfähigkeit nach dem GVFG-Bundesprogramm wird an ein
 Nutzen-Kosten-Verhältnis über 1,0 geknüpft und mit einem Bundesanteil von 75 %
-ausgewiesen, dem Höchstsatz für Neu- und Ausbau. Für Reaktivierungen wie die
+ausgewiesen, dem Höchstsatz für Neu- und Ausbau. Weil diese Schwelle auf das
+Verhältnis des Modells und nicht auf das der Standardisierten Bewertung
+angewandt wird, das für beschlossene Vorhaben deutlich höher ausfällt (siehe
+Abschnitt 9), weist die Anwendung die Förderung nur als modellhaft aus und
+bezeichnet ein Vorhaben unter 1,0 nicht als nicht förderfähig. Für Reaktivierungen wie die
 Siemensbahn sieht das Gesetz bis zu 90 % vor, was das Modell nicht
 unterscheidet.
 
@@ -375,6 +379,71 @@ Amortisationsjahr und die Jahresreihe.
 
 Ein Szenario, das nichts baut, hat keinen Barwert, weshalb dort null und nicht
 der Barwert des laufenden Betriebs steht.
+
+### Vergleich mit der Standardisierten Bewertung
+
+Für die U5 von Bramfeld bis zu den Arenen (23,3 km) ergab die
+Nutzen-Kosten-Untersuchung nach der Standardisierten Bewertung 2016+ im Mai
+2023 ein Verhältnis von 1,28 und nach der Kostenfortschreibung vom August 2023
+eines von 1,23. Nachdem die Trasse zwischen Hauptbahnhof und Stephansplatz
+ohne Halt am Jungfernstieg geführt wird, nennt die Behörde für Verkehr und
+Mobilitätswende 1,27 (Februar 2025), wobei die zugehörige Untersuchung nicht
+veröffentlicht ist. Das Modell kommt für die Vorlage „U5 im Vollausbau“, die
+bis zum Osdorfer Born und damit gut 3 km weiter reicht, auf 0,51. Da beide
+Rechnungen ihre Posten offenlegen, lässt sich der Abstand zuordnen, statt ihn
+zu vermuten (Beträge im Jahr, amtlich zum Preisstand 2016 und für das
+Prognosejahr 2035, im Modell zu Preisen von 2026):
+
+| Posten | Amtlich (August 2023) | Modell 0.19.0 |
+|---|---|---|
+| Strecke | 23,3 km, Bramfeld bis Arenen | 26,0 km Tunnel, Bramfeld bis Osdorfer Born |
+| Investition | 5,84 Mrd. € ohne Risiko und Preissteigerung | 15,37 Mrd. €, davon 2,45 Mrd. € Risikovorsorge und 3,13 Mrd. € Preissteigerung bis Bauende |
+| Kosten im Jahr | Kapitaldienst 145,7 Mio. €, rund 2,5 % der Investition | Investition über 30 Jahre mit 25 % Restwert, rund 3,6 % der Investition |
+| Reisezeit der Fahrgäste | 114,7 Mio. € | 201,6 Mio. € |
+| Fahrgeld, Betriebskosten und Unterhalt | +24,8 Mio. € auf der Nutzenseite | −35,3 Mio. € auf der Kostenseite |
+| Unfälle | 12,4 Mio. € | 13,9 Mio. € |
+| Klima und Schadstoffe | 7,3 Mio. € | 11,2 Mio. € |
+| Funktionsfähigkeit, Primärenergie, Resilienz, auferlegte Investitionen | 20,6 Mio. € | nicht erfasst |
+| Stau und Gesundheit | nicht gesondert ausgewiesen | 14,3 Mio. € |
+| Produktivität und Lage | nicht erfasst | 55,6 Mio. € |
+| Nutzen insgesamt | 179,8 Mio. € | 296,6 Mio. €, ohne Produktivität und Lage 241,0 Mio. € |
+| Nutzen-Kosten-Verhältnis | 1,23 | 0,51 |
+
+Der Abstand entsteht demnach nicht beim Nutzen, den das Modell sogar höher
+ansetzt, sondern bei den Kosten, und zwar aus zwei Gründen. Erstens rechnet die
+Standardisierte Bewertung zum Preisstand 2016 und ohne Risikozuschläge, die sie
+nur in Sensitivitätsrechnungen ansetzt, während das Modell die Investition so
+ausweist, wie sie bis Bauende voraussichtlich anfällt. Ohne Preissteigerung
+bis Bauende ergäbe das Modell 0,60, zusätzlich ohne Risikovorsorge 0,70 und
+zusätzlich ohne Fahrzeuge, die die amtliche Rechnung über die Betriebskosten
+erfasst, 0,73. Zweitens verteilt die Standardisierte Bewertung die Investition
+nach Anlagenteilen auf Nutzungsdauern von 12 Jahren für die Leittechnik bis
+etwa 75 Jahren für Tunnel, während das Modell nach 30 Jahren abbricht und nur
+einen Restwert von 25 % gutschreibt. Setzt man auf die so bereinigte
+Investition wie die amtliche Untersuchung 2,5 % als jährliche Kosten an, kommt
+das Modell auf 1,10 und ohne Produktivität und Lage auf 0,89.
+
+Ob die verbleibende Differenz bei der Investition, die das Modell ohne Risiko,
+Preissteigerung und Fahrzeuge mit 9,38 Mrd. € zu Preisen von 2026 gegenüber
+5,84 Mrd. € zum Preisstand 2016 ansetzt, allein der Baupreisentwicklung
+entspricht, bleibt offen, weil dafür ein Baupreisindex für Ingenieurbau mit
+Quelle herangezogen werden müsste. Der Zeitpunkt der Eröffnung beeinflusst das
+Verhältnis dagegen nicht, da Nutzen und Kosten auf dasselbe Basisjahr
+abgezinst werden und sich dieser Faktor herauskürzt.
+
+Für die U4 zur Horner Geest (1,6 km) ergab die Standardisierte Bewertung in der
+Fassung 2016 ein Verhältnis von 1,10, bei 6,98 Mio. € Nutzen gegenüber
+6,35 Mio. € Kapitaldienst im Jahr und einer Investition von 261 Mio. € zum
+Preisstand 2016, wobei die Fassung 2016 anders als 2016+ noch eingesparte
+Pkw-Betriebskosten (2,66 Mio. €) als Nutzen zählt. Für die S4 Ost liegt bislang
+keine Untersuchung im Wortlaut vor.
+
+Das Modell behält seine Rechnung bei, weil sie zeigt, was ein Entwurf
+einschließlich Risiko und Preissteigerung tatsächlich kostet, und weil sie
+Entwürfe untereinander vergleichbar macht. Ein amtlich vergleichbares
+Verhältnis würde eine zweite Rechnung zum Preisstand der Standardisierten
+Bewertung mit Nutzungsdauern nach Anlagenteilen voraussetzen, die
+`docs/backlog.md` als offenen Punkt führt.
 
 ---
 

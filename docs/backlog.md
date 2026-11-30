@@ -195,14 +195,27 @@ Legende: **[F]** Fehler · **[P]** zu prüfen · **[I]** Idee/Verbesserung
   Erschließung — macht aber das Brett „Günstigste Erschließung" für Berlin
   leer. Zu prüfen, ob 1 200 m für eine so dichte Stadt zu großzügig ist.
 
-* **[P]** Das Modell rechnet für die *beschlossenen* Vorhaben (S4, U4, U5) ein
-  NKV von rund 0,60 (Modell 0.19.0, vorher 0,30). Diese Projekte sind
-  beschlossen und gefördert, was nach amtlicher Methode ein NKV über 1,0
-  voraussetzt. Der Erklärtext nennt den Wert ausdrücklich als Bezugspunkt
-  statt als Absage, und ein Test hält Text und Modell zusammen. Offen bleibt
-  die eigentliche Frage: die veröffentlichten Nutzen-Kosten-Untersuchungen zu
-  U5 und S4 beschaffen und Posten für Posten vergleichen, statt den Abstand zu
-  vermuten.
+* **[F]** (2026-11-30) Das Modell rechnet für die *beschlossenen* Vorhaben
+  (S4, U4, U5) ein NKV von rund 0,60, obwohl sie gefördert werden. Die
+  Nutzen-Kosten-Untersuchungen zur U5 (Mai und August 2023) und zur U4 Horner
+  Geest (2020) sind beschafft und Posten für Posten verglichen, siehe
+  `docs/modell.md`, Abschnitt 9. Der Nutzen des Modells liegt über dem
+  amtlichen, der Abstand entsteht bei den Kosten: Preisstand 2016 ohne Risiko
+  gegenüber Risiko und Preissteigerung bis Bauende (0,51 → 0,73) und
+  Nutzungsdauern bis 75 Jahre gegenüber 30 Jahren mit Restwert (→ 1,10). Die
+  1,27 im Erklärtext stammt aus der Pressemitteilung vom 06.02.2025 und
+  bezieht sich auf die gesamte U5 von Bramfeld bis zu den Arenen; der Text sagt
+  das jetzt. Die Beschriftung „förderfähig“ ist entfallen.
+
+* **[P]** Offen aus dem NKV-Vergleich: (a) die Untersuchung zur S4 Ost im
+  Wortlaut beschaffen, da bislang nur Pressewerte vorliegen; (b) die
+  Untersuchung hinter der 1,27 der U5 (Trasse ohne Jungfernstieg), die nicht
+  veröffentlicht ist; (c) einen Baupreisindex für Ingenieurbau mit Quelle
+  finden, um zu prüfen, ob 9,38 Mrd. € (Modell, 2026, ohne Risiko) gegenüber
+  5,84 Mrd. € (amtlich, 2016) allein der Preisentwicklung entspricht; (d)
+  entscheiden, ob das Modell zusätzlich ein Verhältnis nach Art der
+  Standardisierten Bewertung ausweist (Preisstand ohne Risiko, Nutzungsdauern
+  nach Anlagenteilen), was eine neue `calculationVersion` bedeutet.
 
 * **[P]** Die mittlere Detailstufe deckt vierzehn Orte ab, nicht die Strecken
   dazwischen. Zwischen den Orten bleibt es bei Flüssen, Wäldern und

@@ -183,6 +183,34 @@ Korridor C ist als zwei Linien angelegt, weil er sich im Westen in eine
 Schleife über den Osdorfer Born teilt, und im Korridor A beschriftet die Karte
 der Studie nur 21 der 22 genannten Haltestellen.
 
+### Nutzen-Kosten-Untersuchungen
+
+Für den Vergleich in `docs/modell.md`, Abschnitt 9, sind folgende Unterlagen
+ausgewertet worden:
+
+* Intraplan Consult, Nutzen-Kosten-Untersuchung U5 Bramfeld – Arenen,
+  Schlussbericht nach der Standardisierten Bewertung 2016+, Mai 2023
+  (Verhältnis 1,28), im Transparenzportal Hamburg unter
+  `daten.transparenz.hamburg.de/…/133a0498-cb6e-4671-9f48-378ee1b1ce2c/Akte__743.8451-400_008.pdf`.
+* Dieselbe Untersuchung, Fortschreibung vom August 2023 (Verhältnis 1,23,
+  Investition 6,09 Mrd. € zum Preisstand 2019), unter
+  `daten.transparenz.hamburg.de/…/bf4116d2-d8f8-485d-8499-2634e13661aa/Akte__743.8451-400_008.pdf`.
+  Die Seiten sind eingescannt, weshalb die Posten von Hand übertragen sind.
+* Intraplan Consult, Erläuterungsbericht zur Standardisierten Bewertung der
+  U4 Horner Geest, Fassung 2016, April 2020 (Verhältnis 1,10), unter
+  `daten.transparenz.hamburg.de/…/5b938528-14d8-4742-9790-fde4c50116f2/Akte_743.8447-400_008.pdf`.
+* Behörde für Verkehr und Mobilitätswende, Pressemitteilung vom 19.09.2023
+  (U5 1,23, U4 Elbbrücken 1,11, U4 Horner Geest 1,10), und Pressemitteilung
+  vom 06.02.2025 zur Führung der U5 zwischen Hauptbahnhof und Stephansplatz,
+  nach der das Verhältnis der Gesamtmaßnahme auf 1,27 steigt, beide auf
+  hamburg.de.
+* Bundesministerium für Digitales und Verkehr, Standardisierte Bewertung von
+  Verkehrswegeinvestitionen im ÖPNV, Version 2016+, Verfahrensanleitung, Stand
+  21.03.2023, für Nutzungsdauern, Preisstand und Risikozuschläge.
+
+Für die S4 Ost ist keine Untersuchung im Wortlaut gefunden worden, sodass die
+in der Presse genannten Werte nicht übernommen sind.
+
 ## 5. Berlin
 
 Berlin durchläuft dieselbe Pipeline mit einer eigenen Konfiguration in

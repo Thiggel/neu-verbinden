@@ -112,7 +112,7 @@ export const EXPLAIN: Record<string, Explanation> = {
       'Im Nutzen stecken auch <b>weitere volkswirtschaftliche Wirkungen</b> (Produktivität, Bodenwerte), die eine amtliche Bewertung nicht mitzählt, weshalb der Reiter „Wirkung" den Nutzen auch ohne sie ausweist.',
     ],
     caveat:
-      'Wirkungen, die nur die amtliche Standardisierte Bewertung erfasst, weshalb sich die Zahl nicht mit veröffentlichten Nutzen-Kosten-Verhältnissen vergleichen lässt. Zur Einordnung: Die in Hamburg geplanten Vorhaben S4, U4 und U5 zusammen kommen in diesem Modell auf rund 0,60, während die amtliche Bewertung der U5 allein 1,27 ergibt. Die Zahl eignet sich deshalb vor allem dazu, Entwürfe untereinander zu vergleichen.',
+      'Wirkungen, die nur die amtliche Standardisierte Bewertung erfasst, weshalb sich die Zahl nicht mit veröffentlichten Nutzen-Kosten-Verhältnissen vergleichen lässt. Zur Einordnung: Die in Hamburg geplanten Vorhaben S4, U4 und U5 zusammen kommen in diesem Modell auf rund 0,60, während die amtliche Bewertung der gesamten U5 von Bramfeld bis zu den Arenen 1,27 ergibt (Stand Februar 2025). Der Abstand liegt vor allem bei den Kosten, weil die amtliche Bewertung zum Preisstand 2016 ohne Risikozuschläge rechnet und die Investition auf Nutzungsdauern bis zu 75 Jahren verteilt, während dieses Modell Risiko und Preissteigerung einrechnet und nach 30 Jahren abbricht. Die Zahl eignet sich deshalb vor allem dazu, Entwürfe untereinander zu vergleichen.',
   },
   feasibility: {
     title: 'Baubarkeit',
