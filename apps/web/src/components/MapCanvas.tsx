@@ -45,6 +45,32 @@ interface Props {
 /** Fallback frame, used only until the city's own centre is known. */
 const INITIAL = { center: [9.995, 53.565] as [number, number], zoom: 10.6 };
 
+/**
+ * The city's own extent, from its districts.
+ *
+ * The first view shows the whole city at once, so that someone arriving sees
+ * what the network covers before deciding where to look closer. The districts
+ * are the city limits; the regional layers reach to Kiel and would frame far
+ * too much.
+ */
+function cityBounds(basemap: BaseMap): [[number, number], [number, number]] | null {
+  let w = Infinity;
+  let s = Infinity;
+  let e = -Infinity;
+  let n = -Infinity;
+  for (const d of basemap.districts) {
+    for (const ring of d.rings) {
+      for (const [lon, lat] of ring) {
+        if (lon < w) w = lon;
+        if (lon > e) e = lon;
+        if (lat < s) s = lat;
+        if (lat > n) n = lat;
+      }
+    }
+  }
+  return Number.isFinite(w) ? [[w, s], [e, n]] : null;
+}
+
 export function MapCanvas({
   engine,
   basemap,
@@ -75,11 +101,13 @@ export function MapCanvas({
 
   useEffect(() => {
     if (!container.current || mapRef.current) return;
+    const bounds = cityBounds(basemap);
     const m = new maplibregl.Map({
       container: container.current,
       style: buildStyle(basemap, dark ? DARK : LIGHT, render, focusNew),
       center: initialCenter ?? INITIAL.center,
       zoom: INITIAL.zoom,
+      ...(bounds ? { bounds, fitBoundsOptions: { padding: 12 } } : {}),
       // Far enough out to see Kiel, Lüneburg and Rostock in one view.
       minZoom: 7.2,
       maxZoom: 17,
@@ -111,6 +139,16 @@ export function MapCanvas({
       }),
       'bottom-right'
     );
+    // MapLibre opens the compact attribution once when it is added, and on a
+    // wide screen the full line then lies across the corner of the map until
+    // somebody closes it. It starts closed here; the ⓘ button opens it.
+    const closeAttribution = () => {
+      const el = m.getContainer().querySelector('.maplibregl-ctrl-attrib');
+      el?.removeAttribute('open');
+      el?.classList.remove('maplibregl-compact-show');
+    };
+    closeAttribution();
+    m.once('load', closeAttribution);
     mapRef.current = m;
     // A debugging handle, and only in development. React mounts this component
     // twice in strict mode, so the first map is created and thrown away; without
@@ -145,7 +183,12 @@ export function MapCanvas({
   // Hovering a station names it, so the map can stay quiet by default.
     const onHover = (e: maplibregl.MapMouseEvent) => {
       if (!m.getLayer('station-outer')) return;
-      const hit = m.queryRenderedFeatures(e.point, { layers: ['station-outer'] });
+      // Stops faded out at this zoom are still in the layer; naming one the
+      // reader cannot see would be a label pointing at nothing.
+      const z = m.getZoom();
+      const hit = m
+        .queryRenderedFeatures(e.point, { layers: ['station-outer'] })
+        .filter((f) => z >= 12.8 || (z >= 11 && f.properties?.interchange === 1));
       const id = hit.length ? (hit[0].properties?.id as number) : null;
       setHovered((prev) => {
         if (prev === id) return prev;

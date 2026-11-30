@@ -5,6 +5,7 @@ import { usePathname } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { api, session } from '@/lib/api';
 import { ask, toast } from '@/components/Dialog';
+import { SiteIcon } from '@/components/NetworkMark';
 
 const NAV = [
   { href: '/', label: 'Editor' },
@@ -66,9 +67,8 @@ export function SiteHeader() {
   return (
     <header className="sticky top-0 z-30 flex items-center gap-3 border-b border-line bg-paper/95 px-4 py-2.5 backdrop-blur">
       <Link href="/" className="flex items-center gap-2">
-        {/* The site's own icon, which `app/icon.svg` also serves to the browser tab. */}
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src="/icon.svg" alt="" width={28} height={28} className="h-7 w-7" />
+        {/* The same figure that `app/icon.svg` serves to the browser tab. */}
+        <SiteIcon size={28} className="h-7 w-7" />
         <span className="text-[14px] font-semibold">neu verbinden</span>
       </Link>
       <nav className="flex gap-1">

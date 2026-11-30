@@ -21,6 +21,7 @@ const LEGAL = [
   ['/rechtliches#datenschutz', 'Datenschutz'],
   ['/rechtliches#nutzung', 'Nutzung'],
   ['/rechtliches#daten', 'Daten'],
+  ['/statistik', 'Statistik'],
   ['/konto', 'Konto'],
 ];
 

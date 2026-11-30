@@ -10,6 +10,10 @@
 // wins. A step whose target is nowhere on screen is shown in the middle without
 // a spotlight, which is better than skipping it, since its text still holds.
 //
+// Some targets sit in a side panel that starts folded away. The page is told
+// which step is showing (`onStep`) so that it can open that panel, and the
+// target is looked up again once the panel has rendered.
+//
 // The page behind the tour is darkened and does not take clicks, because a
 // click that changed the page would move the very element a step points at.
 
@@ -28,7 +32,7 @@ const STEPS: Step[] = [
   {
     target: 'scenario',
     title: 'Ausgangslage',
-    text: 'Hier wählst du, wovon dein Entwurf ausgeht, also etwa von den bereits geplanten Vorhaben oder von einem der vorbereiteten Entwürfe, auf denen du anschließend weiterbauen kannst.',
+    text: 'Hier wählst du, wovon dein Entwurf ausgeht, also vom heutigen Netz, von den bereits geplanten Vorhaben oder von einem der vorbereiteten Entwürfe, während das „i“ daneben erklärt, was die gewählte Ausgangslage enthält.',
   },
   {
     target: 'city',
@@ -38,7 +42,7 @@ const STEPS: Step[] = [
   {
     target: 'mode',
     title: 'Verkehrsmittel',
-    text: 'Bevor du zeichnest, legst du fest, ob die neue Linie eine U-Bahn, eine S-Bahn oder eine Straßenbahn werden soll, da Bauweise, Kosten und Fahrzeit davon abhängen.',
+    text: 'Im Bereich „Bearbeiten“ legst du vor dem Zeichnen fest, ob die neue Linie eine U-Bahn, eine S-Bahn oder eine Straßenbahn werden soll, da Bauweise, Kosten und Fahrzeit davon abhängen.',
   },
   {
     target: 'tools',
@@ -62,14 +66,14 @@ const STEPS: Step[] = [
   {
     target: 'analysis',
     title: 'Analyse',
-    text: 'Hier rechnet die App mit, was dein Entwurf kostet, wann er fertig wäre, wem er nützt und wie gut er sich bauen lässt, wobei die Reiter jeden Posten einzeln aufschlüsseln.',
+    text: 'In diesem Bereich rechnet die App mit, was dein Entwurf kostet, wann er fertig wäre, wem er nützt und wie gut er sich bauen lässt, wobei die Reiter jeden Posten einzeln aufschlüsseln.',
     mobile:
       'Über „Analyse“ öffnest du die Auswertung, in der die App mitrechnet, was dein Entwurf kostet, wann er fertig wäre, wem er nützt und wie gut er sich bauen lässt.',
   },
   {
     target: 'share',
     title: 'Teilen',
-    text: 'Wenn du mit deinem Entwurf zufrieden bist, machst du ihn hiermit für andere sichtbar, während „Speichern“ ihn als Datei auf deinem Gerät ablegt.',
+    text: 'Wenn du mit deinem Entwurf zufrieden bist, machst du ihn hiermit für andere sichtbar, während „Speichern“ ihn als Datei auf deinem Gerät ablegt und die Pfeile darüber einzelne Schritte zurücknehmen.',
     mobile: 'Wenn du mit deinem Entwurf zufrieden bist, machst du ihn hiermit für andere sichtbar.',
   },
   {
@@ -132,7 +136,18 @@ function place(t: Rect | null, w: number, h: number): { top: number; left: numbe
   return { top: clampY(t.top + t.height - h - GAP), left: clampX(midX) };
 }
 
-export function Tour({ open, onClose, desktop }: { open: boolean; onClose: () => void; desktop: boolean }) {
+export function Tour({
+  open,
+  onClose,
+  onStep,
+  desktop,
+}: {
+  open: boolean;
+  onClose: () => void;
+  /** Called with each step's target, so that the page can show what it points at. */
+  onStep?: (target: string) => void;
+  desktop: boolean;
+}) {
   const [index, setIndex] = useState(0);
   const [rect, setRect] = useState<Rect | null>(null);
   const [pos, setPos] = useState<{ top: number; left: number } | null>(null);
@@ -152,22 +167,31 @@ export function Tour({ open, onClose, desktop }: { open: boolean; onClose: () =>
     setRect(r && r.width > 0 && r.height > 0 ? r : null);
   }, [step.target]);
 
-  // A new step first brings its target into view, then measures it.
+  // The page's handler lives in a ref, so that a new function on every render
+  // of the page does not count as a new step.
+  const stepHandler = useRef(onStep);
+  stepHandler.current = onStep;
+
+  // A new step first lets the page reveal its target, then, once that has
+  // rendered, brings the target into view, measures it and keeps watching it.
   useLayoutEffect(() => {
     if (!open) return;
-    findTarget(step.target)?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+    stepHandler.current?.(step.target);
     measure();
-  }, [open, step.target, measure]);
-
-  useEffect(() => {
-    if (!open) return;
     const onChange = () => measure();
+    const ro = new ResizeObserver(onChange);
+    let frame = requestAnimationFrame(() => {
+      frame = requestAnimationFrame(() => {
+        const el = findTarget(step.target);
+        el?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+        if (el) ro.observe(el);
+        measure();
+      });
+    });
     window.addEventListener('resize', onChange);
     window.addEventListener('scroll', onChange, true);
-    const ro = new ResizeObserver(onChange);
-    const el = findTarget(step.target);
-    if (el) ro.observe(el);
     return () => {
+      cancelAnimationFrame(frame);
       window.removeEventListener('resize', onChange);
       window.removeEventListener('scroll', onChange, true);
       ro.disconnect();

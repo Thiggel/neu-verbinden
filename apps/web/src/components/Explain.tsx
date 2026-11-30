@@ -22,7 +22,16 @@ export interface Explanation {
 const WIDTH = 330;
 const MARGIN = 10;
 
-export function Explain({ info, label }: { info: Explanation; label?: string }) {
+export function Explain({
+  info,
+  label,
+  ariaLabel,
+}: {
+  info: Explanation;
+  label?: string;
+  /** The button's whole accessible name, where the "i" explains something other than a calculation. */
+  ariaLabel?: string;
+}) {
   const [open, setOpen] = useState(false);
   const [pos, setPos] = useState<{ left: number; top: number; above: boolean } | null>(null);
   const id = useId();
@@ -77,7 +86,7 @@ export function Explain({ info, label }: { info: Explanation; label?: string }) 
         type="button"
         aria-expanded={open}
         aria-controls={id}
-        aria-label={`Wie ${label ?? info.title} berechnet wird`}
+        aria-label={ariaLabel ?? `Wie ${label ?? info.title} berechnet wird`}
         onClick={() => setOpen((v) => !v)}
         className={`grid h-[17px] w-[17px] shrink-0 place-items-center rounded-full border text-[10px] font-bold leading-none transition-colors ${
           open ? 'border-ink bg-ink text-paper' : 'border-line text-muted hover:border-muted hover:text-ink'
@@ -114,7 +123,7 @@ export function Explain({ info, label }: { info: Explanation; label?: string }) 
               </button>
             </div>
             <p className="mt-1 text-[12px] leading-relaxed text-muted">{markup(info.what)}</p>
-            <ol className="mt-2 space-y-1">
+            {info.how.length > 0 && <ol className="mt-2 space-y-1">
               {info.how.map((step, i) => (
                 <li key={i} className="flex gap-2 text-[12px] leading-relaxed">
                   <span className="mt-[3px] grid h-4 w-4 shrink-0 place-items-center rounded-full bg-subtle text-[9px] font-semibold text-muted">
@@ -123,7 +132,7 @@ export function Explain({ info, label }: { info: Explanation; label?: string }) 
                   <span>{markup(step)}</span>
                 </li>
               ))}
-            </ol>
+            </ol>}
             {info.caveat && (
               <p className="mt-2 border-t border-line pt-2 text-[11px] leading-relaxed text-muted">
                 <strong className="font-semibold">Nicht enthalten:</strong> {markup(info.caveat)}

@@ -102,9 +102,9 @@ export default function LegalPage() {
             <p>
               Das Zeichnen läuft vollständig im Browser, weil der Rechenkern als WebAssembly-Modul
               mit der Seite heruntergeladen wird, sodass Netzentwürfe, die nicht veröffentlicht
-              werden, das Gerät nicht verlassen. Es gibt keine Analyse-, Tracking- oder
-              Werbedienste, keine eingebetteten Schriftarten fremder Anbieter und keine Inhalte,
-              die beim Aufruf von dritter Seite nachgeladen werden.
+              werden, das Gerät nicht verlassen. Es gibt keine Tracking- oder Werbedienste, keine
+              eingebetteten Schriftarten fremder Anbieter und keine Inhalte, die beim Aufruf von
+              dritter Seite nachgeladen werden.
             </p>
             <p>
               Im lokalen Speicher des Browsers liegen das gewählte Erscheinungsbild, die zuletzt
@@ -113,6 +113,29 @@ export default function LegalPage() {
               Rückmeldung und, nach einer Anmeldung, das Sitzungsmerkmal. Weil diese Angaben für die ausdrücklich gewünschte Funktion
               erforderlich sind (§ 25 Abs. 2 Nr. 2 TDDDG), gibt es hier kein Einwilligungsbanner.
               Sie lassen sich jederzeit über die Browsereinstellungen löschen.
+            </p>
+            <p>
+              Beim ersten Aufruf der Startseite wird aus der Region, die der Hoster der IP-Adresse
+              zuordnet, geschätzt, ob zuerst Hamburg oder Berlin gezeigt wird. Das Ergebnis, also
+              nur der Name der Stadt, liegt bis zum Schließen des Browsers in einem Cookie, während
+              die IP-Adresse dafür weder gespeichert noch an Dritte weitergegeben wird.
+            </p>
+
+            <h3 className="text-[14px] font-semibold text-ink">Reichweitenmessung</h3>
+            <p>
+              Damit sich abschätzen lässt, wie viele Menschen die Seite nutzen, zählt die
+              Web-Analyse des Hosters Vercel die Seitenaufrufe. Sie setzt keine Cookies und legt
+              nichts auf dem Gerät ab, sondern fasst Aufrufe desselben Tages über einen Hashwert
+              aus IP-Adresse und Browserkennung zusammen, der nach 24 Stunden verworfen wird,
+              sodass sich Besuche nicht über mehrere Tage hinweg verfolgen lassen. Ausgewertet
+              werden lediglich zusammengefasste Angaben zu aufgerufenen Seiten, verweisenden
+              Seiten, Ländern, Browsern, Betriebssystemen und Gerätearten (Art. 6 Abs. 1 lit. f
+              DSGVO, berechtigtes Interesse an der Kenntnis, ob und wie das Angebot genutzt wird).
+              Die öffentlich einsehbaren Summen zu Konten und Entwürfen stehen unter{' '}
+              <Link className="underline" href="/statistik">
+                Statistik
+              </Link>
+              .
             </p>
 
             <h3 className="text-[14px] font-semibold text-ink">Beim Aufruf des Servers</h3>

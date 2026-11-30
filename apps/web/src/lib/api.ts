@@ -157,6 +157,21 @@ export const api = {
     }),
   leaderboards: (city?: string) =>
     call<Board[]>(`/api/leaderboards${city ? `?city=${encodeURIComponent(city)}` : ''}`),
+  /** Aggregate counts only, cached on the server for five minutes. */
+  stats: () =>
+    call<{
+      accounts: number;
+      accounts30d: number;
+      published: number;
+      published30d: number;
+      votes: number;
+      comments: number;
+      forks: number;
+      byCity: { city: string; published: number }[];
+      weeks: { week: string; accounts: number; published: number }[];
+      generatedAt: string;
+    }>('/api/stats'),
+
   compare: (a: string, b: string) =>
     call<{
       a: { slug: string; title: string; calculationVersion: string };

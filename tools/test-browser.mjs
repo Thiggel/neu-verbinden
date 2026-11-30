@@ -80,7 +80,7 @@ async function open(path = '/', { city = 'hamburg' } = {}) {
 }
 
 /** Dismiss the welcome sheet, choosing a starting point by its visible text. */
-async function start(page, choice = 'Geplante Vorhaben') {
+async function start(page, choice = 'Geplante Vorhaben', { panels = true } = {}) {
   const heading = page.getByRole('heading', { name: /Wie würdest Du den ÖPNV/ });
   await heading.waitFor({ state: 'visible', timeout: READY });
   // Scoped to the sheet's own buttons. Matching on text alone picked the hidden
@@ -98,6 +98,20 @@ async function start(page, choice = 'Geplante Vorhaben') {
     null,
     { timeout: READY }
   );
+  if (panels) await openPanels(page);
+}
+
+/**
+ * Unfolds both side panels, which start as narrow rails on a wide screen so
+ * that a first visit sees the map rather than two columns of controls. A phone
+ * has no rails, and there this does nothing.
+ */
+async function openPanels(page) {
+  // One at a time: a rail disappears once its panel is open, which shifts the
+  // index of the next one.
+  const rails = page.locator('button.rail');
+  for (let i = 0; i < 2 && (await rails.count()) > 0; i++) await rails.first().click();
+  await page.locator('#linien-panel').waitFor({ state: 'visible', timeout: 10_000 }).catch(() => {});
 }
 
 /**
@@ -332,7 +346,12 @@ await check('jeder Reiter der Analyse zeigt etwas', async () => {
   const { page, context, errors } = await open();
   await start(page);
   for (const tab of ['Kosten', 'Zeitplan', 'Wirkung', 'Baubarkeit', 'Überblick']) {
-    const button = page.getByRole('tab', { name: tab }).or(page.getByRole('button', { name: tab })).first();
+    // Exact names: "Kosten" alone also matches the button that folds the panel
+    // "Kosten und Nutzen" away.
+    const button = page
+      .getByRole('tab', { name: tab, exact: true })
+      .or(page.getByRole('button', { name: tab, exact: true }))
+      .first();
     if (!(await button.count())) continue;
     await button.click();
     await page.waitForTimeout(400);

@@ -52,6 +52,7 @@ export const viewport: Viewport = {
   ],
 };
 
+import { Analytics } from '@vercel/analytics/next';
 import { SiteFooter } from '@/components/SiteFooter';
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
@@ -72,6 +73,10 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       <body className="flex h-full flex-col">
         <div className="min-h-0 flex-1 overflow-y-auto">{children}</div>
         <SiteFooter />
+        {/* Counts page views without cookies; described under Datenschutz. */}
+        {/* Only in production: in development it loads a debug script from
+            Vercel and counts nothing. */}
+        {process.env.NODE_ENV === 'production' && <Analytics />}
       </body>
     </html>
   );

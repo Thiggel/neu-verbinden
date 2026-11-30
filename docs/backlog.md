@@ -84,6 +84,20 @@ Legende: **[F]** Fehler · **[P]** zu prüfen · **[I]** Idee/Verbesserung
   Liniennamen trägt.
 
 
+* **[I]** Schnelle Regionallinien nach Art des FEX oder eines RE, die wenige
+  Halte bedienen und darum schneller fahren als eine S-Bahn (2026-11-30). Weil
+  die S-Bahn in Hamburg und Berlin auf eigenen, mit Gleichstrom betriebenen
+  Gleisen fährt, die ein Regionalzug weder befahren kann noch blockieren darf,
+  müsste eine solche Linie auf Fern- und Regionalgleisen verlaufen; das
+  Zeichnen sollte darum an diesen Gleisen einrasten und S-Bahn-Gleise
+  ablehnen, was `Mode::compatible_with` heute noch zulässt. Offen sind die
+  Parameter, für die Quellen nötig sind: Reisegeschwindigkeit, Takt,
+  Fahrzeugkosten je Zugkilometer und die Trassenpreise der DB InfraGO, sowie
+  die Frage, wie viele Trassen auf den Fernbahnstrecken noch frei sind. Nicht
+  gemeint ist das ganze Regionalnetz, sondern einzelne Linien, die die Stadt
+  schneller mit dem Flughafen oder dem Umland verbinden. Weil sich damit das
+  Modell ändert, erhöht die Umsetzung `CALCULATION_VERSION`.
+
 ### Karte
 * **[F]** `map.loaded()` bleibt auf dieser Karte dauerhaft `false`, obwohl der
   Stil geladen ist und alles zeichnet. Alles, was auf `load` wartet, wartet

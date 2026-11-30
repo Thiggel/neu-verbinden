@@ -9,6 +9,7 @@ import { LineInspector, StationInspector } from '@/components/editor/Inspector';
 import { ModeSwitch, ToolRail } from '@/components/editor/Toolbar';
 import { BottomSheet } from '@/components/BottomSheet';
 import { ScenarioBar } from '@/components/editor/ScenarioBar';
+import { DraftActions } from '@/components/editor/DraftActions';
 import { LoadingScreen } from '@/components/LoadingScreen';
 import { Welcome } from '@/components/Welcome';
 import { Tour } from '@/components/Tour';
@@ -29,7 +30,8 @@ import { CITY_KEY, DRAFT_KEY, DRAFT_TEMPLATE_KEY } from '@/lib/drafts';
  * Which city to open.
  *
  * `?stadt=berlin` wins, so a link can point at one; otherwise the last one
- * used; otherwise whatever the manifest calls default. Each city has its own
+ * used; otherwise the one nearest the visitor; otherwise whatever the
+ * manifest calls default. Each city has its own
  * saved draft, because a Hamburg network makes no sense on a Berlin map.
  */
 function initialCity(): string | undefined {
@@ -37,10 +39,14 @@ function initialCity(): string | undefined {
   const asked = new URLSearchParams(window.location.search).get('stadt');
   if (asked) return asked.toLowerCase();
   try {
-    return localStorage.getItem(CITY_KEY) ?? undefined;
-  } catch {
-    return undefined;
-  }
+    const stored = localStorage.getItem(CITY_KEY);
+    if (stored) return stored;
+  } catch {}
+  // On a first visit, the city the visitor is probably in. The guess is made
+  // by the server from the region its host derives from the address
+  // (see `middleware.ts`); no address is stored and no other service asked.
+  const guess = document.cookie.match(/(?:^|; )hh-geo-city=([a-z]+)/)?.[1];
+  return guess ?? undefined;
 }
 
 export default function EditorPage() {
@@ -55,6 +61,11 @@ export default function EditorPage() {
   const [sidebar, setSidebar] = useState<'layers' | 'analysis'>('analysis');
   const [drawing, setDrawing] = useState(0);
   const [tour, setTour] = useState(false);
+  // Both side panels start as narrow rails, so that a first visit shows the
+  // map and three choices rather than every control at once.
+  const [leftOpen, setLeftOpen] = useState(false);
+  const [rightOpen, setRightOpen] = useState(false);
+  const beforeTour = useRef<{ left: boolean; right: boolean } | null>(null);
   const [estimate, setEstimate] = useState<DrawEstimate | null>(null);
   const [lastDiff, setLastDiff] = useState<Diff | null>(null);
   const saveTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -85,7 +96,7 @@ export default function EditorPage() {
         let restored: string | null = null;
         let staleModel: string | null = null;
         let brokenDraft = false;
-        let templateId = 'beschlossen';
+        let templateId = 'bestand';
         const draftKey = `${DRAFT_KEY}-${city.id}`;
         try {
           const saved = localStorage.getItem(draftKey);
@@ -342,6 +353,12 @@ export default function EditorPage() {
   // Switching parts of the existing network off is a legitimate thing to try,
   // and it turns every headline figure negative. The analysis panel says so
   // rather than leaving the reader to conclude the model is broken.
+  // Picking a line or station on the map shows its details on the right, so
+  // that panel has to be open for the pick to have any visible effect.
+  useEffect(() => {
+    if (sel) setRightOpen(true);
+  }, [sel]);
+
   const existingOff = useMemo(
     () => (ui.render?.lines ?? []).filter((l) => l.source === 'existing' && !l.included).length,
     [ui.render],
@@ -431,6 +448,89 @@ export default function EditorPage() {
       ? `${km(quick.newKm)} neu · ${quick.investmentEur > 0 ? eur(quick.investmentEur) : 'nichts zu bauen'}`
       : '';
 
+  const saveDraft = async () => {
+    const engine = engineRef.current;
+    if (!engine) return;
+    const title = await askText('Entwurf speichern', 'Titel', useUi.getState().scenarioTitle, {
+      hint: 'Die Datei landet in deinem Download-Ordner und lässt sich später wieder öffnen.',
+    });
+    if (!title) return;
+    const json = engine.toDocument(title);
+    const blob = new Blob([json], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `${title.replace(/[^\w\d-]+/g, '-').toLowerCase()}.hhnetz.json`;
+    a.click();
+    URL.revokeObjectURL(url);
+    useUi.setState({ scenarioTitle: title });
+    showToast('Entwurf gespeichert');
+  };
+
+  const loadDraft = (json: string) => {
+    const engine = engineRef.current;
+    if (!engine) return;
+    try {
+      const info = engine.loadDocument(json);
+      // Same reasoning as the restored draft: the editor is where you
+      // work on a plan, not where an old result is preserved. Opening a
+      // file to keep editing it and being shown figures from a
+      // superseded model helps nobody — least of all when publishing
+      // would quietly produce different ones.
+      if (!info.current) engine.recalculateWithCurrentModel();
+      useUi.setState({ scenarioTitle: info.title, templateId: '' });
+      refresh(null);
+      const loaded = info.current
+        ? `„${info.title}" geladen`
+        : `„${info.title}" geladen und mit dem aktuellen Modell neu gerechnet (vorher ${info.calculationVersion})`;
+      showToast(
+        info.olderData
+          ? `${loaded}; weil er auf dem Datenstand ${info.dataVersion} gezeichnet wurde, kann das heutige Netz von ihm abweichen.`
+          : loaded,
+        info.olderData ? 'warn' : undefined
+      );
+    } catch (e) {
+      showToast(String((e as Error).message), 'warn');
+    }
+  };
+
+  const draftActions = {
+    onUndo: () => controllerRef.current?.undo(),
+    onRedo: () => controllerRef.current?.redo(),
+    canUndo: engineRef.current.canUndo(),
+    canRedo: engineRef.current.canRedo(),
+    history: ui.history,
+    onUndoSteps: (n: number) => {
+      for (let i = 0; i < n; i++) controllerRef.current?.undo();
+    },
+    onRedoSteps: (n: number) => {
+      for (let i = 0; i < n; i++) controllerRef.current?.redo();
+    },
+    onSave: saveDraft,
+    onLoad: loadDraft,
+    onPublish: () => publishScenario(engineRef.current!, showToast),
+  };
+
+  // The tour points at controls inside the panels, so it opens the panel a
+  // step needs and, once it ends, puts both back as the visitor had them.
+  const tourStep = (target: string) => {
+    if (!isDesktop) return;
+    if (['mode', 'tools', 'lines', 'share'].includes(target)) setLeftOpen(true);
+    if (target === 'analysis') setRightOpen(true);
+  };
+  const startTour = () => {
+    beforeTour.current = { left: leftOpen, right: rightOpen };
+    setTour(true);
+  };
+  const endTour = () => {
+    setTour(false);
+    if (beforeTour.current) {
+      setLeftOpen(beforeTour.current.left);
+      setRightOpen(beforeTour.current.right);
+      beforeTour.current = null;
+    }
+  };
+
   return (
     <main className="flex h-full flex-col overflow-hidden bg-paper">
       {/* Reaching the map or the analysis by tabbing means passing sixty line
@@ -453,13 +553,19 @@ export default function EditorPage() {
           </button>
           <button
             className="btn btn-primary"
-            onClick={() => document.getElementById('analyse-panel')?.focus()}
+            onClick={() => {
+              setRightOpen(true);
+              requestAnimationFrame(() => document.getElementById('analyse-panel')?.focus());
+            }}
           >
             Zur Analyse
           </button>
           <button
             className="btn btn-primary"
-            onClick={() => document.getElementById('linien-panel')?.focus()}
+            onClick={() => {
+              setLeftOpen(true);
+              requestAnimationFrame(() => document.getElementById('linien-panel')?.focus());
+            }}
           >
             Zu den Linien
           </button>
@@ -481,80 +587,43 @@ export default function EditorPage() {
           } catch {}
           window.location.href = `/?stadt=${encodeURIComponent(id)}`;
         }}
-        onUndo={() => controllerRef.current?.undo()}
-        onRedo={() => controllerRef.current?.redo()}
-        history={ui.history}
-        onUndoSteps={(n) => {
-          for (let i = 0; i < n; i++) controllerRef.current?.undo();
-        }}
-        onRedoSteps={(n) => {
-          for (let i = 0; i < n; i++) controllerRef.current?.redo();
-        }}
-        canUndo={engineRef.current.canUndo()}
-        canRedo={engineRef.current.canRedo()}
         dark={dark}
         onDark={(v) => {
           setDark(v);
           document.documentElement.classList.toggle('dark', v);
           try { localStorage.setItem('hh-theme', v ? 'dark' : 'light'); } catch {}
         }}
-        onSave={async () => {
-          const engine = engineRef.current;
-          if (!engine) return;
-          const title = await askText('Entwurf speichern', 'Titel', useUi.getState().scenarioTitle, {
-            hint: 'Die Datei landet in deinem Download-Ordner und lässt sich später wieder öffnen.',
-          });
-          if (!title) return;
-          const json = engine.toDocument(title);
-          const blob = new Blob([json], { type: 'application/json' });
-          const url = URL.createObjectURL(blob);
-          const a = document.createElement('a');
-          a.href = url;
-          a.download = `${title.replace(/[^\w\d-]+/g, '-').toLowerCase()}.hhnetz.json`;
-          a.click();
-          URL.revokeObjectURL(url);
-          useUi.setState({ scenarioTitle: title });
-          showToast('Entwurf gespeichert');
-        }}
-        onLoad={(json) => {
-          const engine = engineRef.current;
-          if (!engine) return;
-          try {
-            const info = engine.loadDocument(json);
-            // Same reasoning as the restored draft: the editor is where you
-            // work on a plan, not where an old result is preserved. Opening a
-            // file to keep editing it and being shown figures from a
-            // superseded model helps nobody — least of all when publishing
-            // would quietly produce different ones.
-            if (!info.current) engine.recalculateWithCurrentModel();
-            useUi.setState({ scenarioTitle: info.title, templateId: '' });
-            refresh(null);
-            const loaded = info.current
-              ? `„${info.title}" geladen`
-              : `„${info.title}" geladen und mit dem aktuellen Modell neu gerechnet (vorher ${info.calculationVersion})`;
-            showToast(
-              info.olderData
-                ? `${loaded}; weil er auf dem Datenstand ${info.dataVersion} gezeichnet wurde, kann das heutige Netz von ihm abweichen.`
-                : loaded,
-              info.olderData ? 'warn' : undefined
-            );
-          } catch (e) {
-            showToast(String((e as Error).message), 'warn');
-          }
-        }}
-        onPublish={() => publishScenario(engineRef.current!, showToast)}
+        onGuide={startTour}
+        actions={isDesktop ? undefined : <DraftActions {...draftActions} layout="bar" />}
       />
 
       <div className="relative flex min-h-0 flex-1">
         {/* Desktop: tools on the left, analysis on the right (plan §19). */}
-        {isDesktop && (
+        {isDesktop && !leftOpen && (
+          <button
+            className="rail rail-left border-r border-line"
+            onClick={() => setLeftOpen(true)}
+            aria-expanded={false}
+            aria-controls="linien-panel"
+            title="Linien zeichnen, ändern und den Entwurf speichern oder teilen"
+          >
+            <span aria-hidden>›</span>
+            <span className="rail-label">Bearbeiten</span>
+          </button>
+        )}
+        {isDesktop && leftOpen && (
           <aside
             id="linien-panel"
             tabIndex={-1}
-            aria-label="Linien und Werkzeuge"
+            aria-label="Bearbeiten"
             className="flex w-[336px] shrink-0 flex-col border-r border-line bg-paper"
           >
+            <PanelHead title="Bearbeiten" side="left" onClose={() => setLeftOpen(false)} />
             <div className="border-b border-line p-3">
+              <DraftActions {...draftActions} />
+            </div>
+            <div className="border-b border-line p-3">
+              <div className="eyebrow mb-1.5">Zeichnen</div>
               <div data-tour="mode">
                 <ModeSwitch
                   mode={ui.mode}
@@ -660,10 +729,10 @@ export default function EditorPage() {
           )}
 
           {/* Live readout while drawing — the cost counter the plan asks for. */}
-          {quick && (
+          {quick && quick.newKm > 0 && (
             <div className="pointer-events-none absolute left-3 top-3 z-20 rounded-xl border border-line bg-surface/90 px-3 py-2 shadow-sm backdrop-blur">
               <div className="text-[11px] uppercase tracking-wide text-muted">
-                {quick.newKm > 0 ? 'Das würde gebaut' : 'Noch nichts geplant'}
+                Das würde gebaut
               </div>
               <div className="text-[15px] font-semibold tabular-nums">
                 {km(quick.newKm)} · {quick.newStations} Stationen
@@ -777,7 +846,19 @@ export default function EditorPage() {
           )}
         </div>
 
-        {isDesktop && (
+        {isDesktop && !rightOpen && (
+          <button
+            className="rail border-l border-line"
+            onClick={() => setRightOpen(true)}
+            aria-expanded={false}
+            aria-controls="analyse-panel"
+            title="Was der Entwurf kostet und wem er nützt"
+          >
+            <span aria-hidden>‹</span>
+            <span className="rail-label">Hier Kosten und Nutzen ansehen</span>
+          </button>
+        )}
+        {isDesktop && rightOpen && (
           <aside
             id="analyse-panel"
             data-tour="analysis"
@@ -785,6 +866,9 @@ export default function EditorPage() {
             aria-label="Analyse"
             className="flex w-[360px] shrink-0 flex-col border-l border-line bg-paper"
           >
+            {!inspector && (
+              <PanelHead title="Kosten und Nutzen" side="right" onClose={() => setRightOpen(false)} />
+            )}
             {inspector ? (
               <>
                 <div className="flex items-center justify-between border-b border-line px-3 py-2">
@@ -814,9 +898,9 @@ export default function EditorPage() {
       <Welcome
         templates={ui.templates}
         onPick={loadTemplate}
-        onTour={() => setTour(true)}
+        onTour={startTour}
       />
-      <Tour open={tour} onClose={() => setTour(false)} desktop={isDesktop} />
+      <Tour open={tour} onClose={endTour} onStep={tourStep} desktop={isDesktop} />
     </main>
   );
 }
@@ -954,4 +1038,16 @@ async function publishScenario(engine: WasmEngine, toast: (t: string, tone?: 'in
   } catch (e) {
     toast(`Das Veröffentlichen ist fehlgeschlagen: ${(e as Error).message}`, 'warn');
   }
+}
+
+/** The title row of a side panel, with the button that folds it back into its rail. */
+function PanelHead({ title, side, onClose }: { title: string; side: 'left' | 'right'; onClose: () => void }) {
+  return (
+    <div className="flex items-center justify-between border-b border-line py-1.5 pl-3 pr-1.5">
+      <span className="text-[13px] font-semibold">{title}</span>
+      <button className="btn btn-icon" onClick={onClose} aria-label={`${title} einklappen`} title="Einklappen">
+        {side === 'left' ? '‹' : '›'}
+      </button>
+    </div>
+  );
 }

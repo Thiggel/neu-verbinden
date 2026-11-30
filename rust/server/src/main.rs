@@ -12,6 +12,7 @@ mod heatmap;
 mod preflight;
 mod scenarios;
 mod state;
+mod stats;
 mod worker;
 
 use axum::extract::DefaultBodyLimit;
@@ -293,6 +294,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         .route("/api/leaderboards", get(scenarios::leaderboards))
         .route("/api/wuensche/:city", get(heatmap::heatmap))
         .route("/api/compare", get(scenarios::compare))
+        .route("/api/stats", get(stats::stats))
         .layer(DefaultBodyLimit::max(8 * 1024 * 1024))
         .layer(CompressionLayer::new())
         .layer(cors)

@@ -43,7 +43,12 @@ export function Layers({
     return ORDER.filter((s) => by.has(s)).map((s) => [s, by.get(s)!] as const);
   }, [lines]);
 
-  const [collapsed, setCollapsed] = useState<Set<SourceKind>>(new Set());
+  // The given networks start folded, so that a first look shows four headings
+  // rather than a hundred lines; the visitor's own lines stay open, because
+  // they are what someone who has just drawn one comes here to find.
+  const [collapsed, setCollapsed] = useState<Set<SourceKind>>(
+    () => new Set(ORDER.filter((s) => s !== 'user'))
+  );
 
   return (
     <div className="space-y-3 p-3">

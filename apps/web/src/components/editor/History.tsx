@@ -22,10 +22,13 @@ export function HistoryButton({
   history = { done: [], undone: [] },
   onUndoSteps,
   onRedoSteps,
+  align = 'right',
 }: {
   history?: HistoryState;
   onUndoSteps: (n: number) => void;
   onRedoSteps: (n: number) => void;
+  /** Which edge of the button the list hangs from; `left` inside the edit panel. */
+  align?: 'left' | 'right';
 }) {
   const [open, setOpen] = useState(false);
   const box = useRef<HTMLDivElement>(null);
@@ -63,7 +66,7 @@ export function HistoryButton({
         <div
           role="dialog"
           aria-label="Verlauf"
-          className="animate-rise absolute right-0 top-full z-40 mt-1 w-[280px] overflow-hidden rounded-xl border border-line bg-paper shadow-2xl"
+          className={`animate-rise absolute ${align === 'left' ? 'left-0' : 'right-0'} top-full z-40 mt-1 w-[280px] overflow-hidden rounded-xl border border-line bg-paper shadow-2xl`}
         >
           <div className="border-b border-line px-3 py-2 text-[11px] font-medium uppercase tracking-wide text-muted">
             Verlauf

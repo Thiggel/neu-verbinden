@@ -9,6 +9,7 @@
     "lint": "eslint . --max-warnings 0"
   },
   "dependencies": {
+    "@vercel/analytics": "^1.6.1",
     "maplibre-gl": "^6.15.0",
     "next": "^15.5.29",
     "react": "19.0.0",

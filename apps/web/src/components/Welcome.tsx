@@ -98,6 +98,33 @@ export function Welcome({
           </p>
         </div>
 
+        <p className="mt-3 text-[14.5px] leading-relaxed">
+          Schreibt mir gerne mit eurem Feedback, euren Fehlermeldungen und
+          Anregungen, wofür es ein{" "}
+          <button
+            className="underline hover:text-muted"
+            onClick={() => openFeedback()}
+          >
+            Formular für Rückmeldungen
+          </button>{" "}
+          gibt. Ich hoffe, das hier hilft!
+        </p>
+        <p className="mt-2 text-[14.5px] font-medium">– Filipe Laitenberger</p>
+        <p className="mt-3 text-[13px] leading-relaxed text-muted">
+          PS: Bisher werden Hamburg und Berlin unterstützt. Lasst es mich bitte
+          wissen, wenn Ihr auch andere Städte gerne haben würdet (oder werdet
+          Contributor auf{" "}
+          <a
+            className="underline hover:text-ink"
+            href={REPO}
+            target="_blank"
+            rel="noreferrer"
+          >
+            GitHub
+          </a>
+          ).
+        </p>
+
         {/* Collapsed at first, since the note should read as an invitation and
             not as a methods section, while anyone who wants to know where the
             figures come from is one click away from it. */}
@@ -197,40 +224,13 @@ export function Welcome({
           </div>
         )}
 
-        <p className="mt-5 text-[14.5px] leading-relaxed">
-          Schreibt mir gerne mit eurem Feedback, euren Fehlermeldungen und
-          Anregungen, wofür es ein{" "}
-          <button
-            className="underline hover:text-muted"
-            onClick={() => openFeedback()}
-          >
-            Formular für Rückmeldungen
-          </button>{" "}
-          gibt. Ich hoffe, das hier hilft!
-        </p>
-        <p className="mt-2 text-[14.5px] font-medium">– Filipe Laitenberger</p>
-        <p className="mt-3 text-[13px] leading-relaxed text-muted">
-          PS: Bisher werden Hamburg und Berlin unterstützt. Lasst es mich bitte
-          wissen, wenn Ihr auch andere Städte gerne haben würdet (oder werdet
-          Contributor auf{" "}
-          <a
-            className="underline hover:text-ink"
-            href={REPO}
-            target="_blank"
-            rel="noreferrer"
-          >
-            GitHub
-          </a>
-          ).
-        </p>
-
         <div className="mt-5 flex flex-col gap-2 sm:flex-row">
           <button
             onClick={() => {
               dismiss();
               onTour();
             }}
-            className="btn btn-discover flex-1"
+            className="btn btn-guide flex-1"
           >
             Anleitung
           </button>

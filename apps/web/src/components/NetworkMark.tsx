@@ -58,3 +58,29 @@ export function NetworkMark({ size = 96 }: { size?: number }) {
     </svg>
   );
 }
+
+/**
+ * The site's icon in the page headers, drawn inline with the same figure as
+ * `app/icon.svg`. An `<img src="/icon.svg">` had no version in its address and
+ * is served as immutable for a year, so browsers that had loaded the earlier
+ * pinwheel kept showing it after the logo was redrawn.
+ */
+export function SiteIcon({ size = 24, className }: { size?: number; className?: string }) {
+  const clip = `icon-${useId().replace(/[^a-zA-Z0-9_-]/g, '')}`;
+  return (
+    <svg width={size} height={size} viewBox="0 0 96 96" fill="none" aria-hidden className={className}>
+      <defs>
+        <clipPath id={clip}>
+          <rect width="96" height="96" rx="22" />
+        </clipPath>
+      </defs>
+      <rect width="96" height="96" rx="22" fill="#14181f" />
+      <g clipPath={`url(#${clip})`} strokeLinecap="round" strokeLinejoin="round" strokeWidth="8">
+        <path d="M-4 40 H34 L56 18 H100" stroke={U} />
+        <path d="M-4 54 H40 L62 32 H100" stroke={S} />
+        <path d="M26 54 V62 L40 76 H70" stroke={TRAM} />
+      </g>
+      <rect x="18" y="31" width="16" height="31" rx="8" fill="#ffffff" stroke="#14181f" strokeWidth="3" />
+    </svg>
+  );
+}

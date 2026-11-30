@@ -120,6 +120,78 @@
   .dark .btn-danger { color: #fca5a5; border-color: #7f1d1d; }
   .btn-danger:hover { background: #fef2f2; }
   .dark .btn-danger:hover { background: #450a0a; }
+  /* A square button for a single symbol, built on `.btn`. */
+  .btn-icon { width: 2.25rem; padding-inline: 0; }
+  /* The way in for someone who does not know the editor yet. Green, because it
+     is an invitation rather than an action with consequences. */
+  .btn-guide {
+    background: #15803d;
+    border-color: #15803d;
+    color: #ffffff;
+    font-weight: 600;
+  }
+  .btn-guide:hover { background: #166534; }
+  .dark .btn-guide { background: #16a34a; border-color: #16a34a; color: #04130a; }
+  .dark .btn-guide:hover { background: #22c55e; }
+
+  /* Every dropdown on the site, built on the same box as `.btn` so that a
+     select and a button in one row are the same height, radius and type. The
+     native arrow is replaced by one that is drawn in the ink colour and is
+     therefore visible in both themes. */
+  .select {
+    appearance: none;
+    -webkit-appearance: none;
+    height: 2.25rem;
+    padding-inline: 0.75rem 2rem;
+    border-radius: 0.625rem;
+    border: 1px solid var(--line);
+    background-color: var(--surface);
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath d='M2.5 4.5 6 8l3.5-3.5' fill='none' stroke='%2314181f' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 0.7rem center;
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--ink);
+    cursor: pointer;
+    text-overflow: ellipsis;
+  }
+  .dark .select {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath d='M2.5 4.5 6 8l3.5-3.5' fill='none' stroke='%23eef1f6' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  }
+  .select:hover { background-color: var(--subtle); }
+
+  /* A small heading inside a panel. */
+  .eyebrow {
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+
+  /* A closed side panel: a narrow strip with its label set vertically, so the
+     panel's existence is visible without it taking the map's width. */
+  .rail {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 0.5rem;
+    width: 2.75rem;
+    flex-shrink: 0;
+    padding-block: 0.875rem;
+    background: var(--paper);
+    color: var(--ink);
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .rail:hover { background: var(--subtle); }
+  .rail-label {
+    writing-mode: vertical-rl;
+    white-space: nowrap;
+  }
+  .rail-left .rail-label { transform: rotate(180deg); }
 }
 
 /* --- map labels ---------------------------------------------------------- */

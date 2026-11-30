@@ -56,16 +56,49 @@ export const DARK: Palette = {
  * MapLibre takes ownership of the expression array it is handed, so two layers
  * must not be given the same one.
  */
+// Thin from afar, full weight close up. The first view shows a whole city, and
+// at full weight Berlin's network was a solid tangle over the middle of it.
 const transitWidth = () =>
   [
     'interpolate',
     ['linear'],
     ['zoom'],
     9,
-    ['*', ['get', 'weight'], 2.4],
+    ['*', ['get', 'weight'], 1.1],
+    11,
+    ['*', ['get', 'weight'], 2],
+    13,
+    ['*', ['get', 'weight'], 3.6],
     16,
     ['*', ['get', 'weight'], 9],
   ] as unknown as maplibregl.DataDrivenPropertyValueSpecification<number>;
+
+/**
+ * How visible a stop is at the current zoom.
+ *
+ * Detail grows with closeness: from afar the lines alone, then the interchanges,
+ * and only close up every stop. Berlin has well over six hundred stations, and
+ * drawn all at once at city scale they covered the lines they belong to.
+ * `zoom` may only be the input of the outermost interpolation, so the per-stop
+ * difference sits in its stops.
+ */
+const stationFade = () => {
+  const interchange = ['==', ['get', 'interchange'], 1];
+  const opacity = ['get', 'opacity'];
+  return [
+    'interpolate',
+    ['linear'],
+    ['zoom'],
+    10.6,
+    0,
+    11.4,
+    ['case', interchange, opacity, 0],
+    12.4,
+    ['case', interchange, opacity, 0],
+    13.2,
+    opacity,
+  ] as unknown as maplibregl.DataDrivenPropertyValueSpecification<number>;
+};
 
 /** A source that is never empty, so MapLibre can report the style loaded. */
 const placeholder = (): GeoJSON.FeatureCollection => ({
@@ -516,7 +549,9 @@ export function buildStyle(
             ['linear'],
             ['zoom'],
             9,
-            ['+', ['*', ['get', 'weight'], 2.4], 2],
+            ['+', ['*', ['get', 'weight'], 1.1], 1],
+            13,
+            ['+', ['*', ['get', 'weight'], 3.6], 2],
             16,
             ['+', ['*', ['get', 'weight'], 9], 4],
           ],
@@ -607,8 +642,8 @@ export function buildStyle(
           'circle-color': palette.halo,
           'circle-stroke-color': ['get', 'color'],
           'circle-stroke-width': ['interpolate', ['linear'], ['zoom'], 10, 1, 16, 2.6],
-          'circle-opacity': ['get', 'opacity'],
-          'circle-stroke-opacity': ['get', 'opacity'],
+          'circle-opacity': stationFade(),
+          'circle-stroke-opacity': stationFade(),
         },
       },
       {

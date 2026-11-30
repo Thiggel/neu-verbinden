@@ -1,0 +1,100 @@
+'use client';
+
+import { useRef } from 'react';
+import { HistoryButton, type HistoryState } from '@/components/editor/History';
+
+/**
+ * What one does to the draft as a whole: step back and forward, keep it as a
+ * file, open one, and show it to others.
+ *
+ * `layout="panel"` is the block at the top of the "Bearbeiten" panel;
+ * `layout="bar"` is the compact row a phone shows in the header instead, where
+ * saving to a file is left out because there is no room and little use for it.
+ */
+export function DraftActions({
+  onUndo,
+  onRedo,
+  canUndo,
+  canRedo,
+  history,
+  onUndoSteps,
+  onRedoSteps,
+  onSave,
+  onLoad,
+  onPublish,
+  layout = 'panel',
+}: {
+  onUndo: () => void;
+  onRedo: () => void;
+  canUndo: boolean;
+  canRedo: boolean;
+  history?: HistoryState;
+  onUndoSteps: (n: number) => void;
+  onRedoSteps: (n: number) => void;
+  onSave: () => void;
+  onLoad: (json: string) => void;
+  onPublish: () => void;
+  layout?: 'panel' | 'bar';
+}) {
+  const file = useRef<HTMLInputElement>(null);
+
+  const undoRedo = (
+    <>
+      <button className="btn btn-icon" onClick={onUndo} disabled={!canUndo} title="Rückgängig (⌘Z)" aria-label="Rückgängig">
+        ↶
+      </button>
+      <button className="btn btn-icon" onClick={onRedo} disabled={!canRedo} title="Wiederholen (⇧⌘Z)" aria-label="Wiederholen">
+        ↷
+      </button>
+    </>
+  );
+  const share = (
+    <button
+      data-tour="share"
+      className={`btn btn-primary ${layout === 'panel' ? 'flex-1' : ''}`}
+      onClick={onPublish}
+      title="Deinen Entwurf für andere sichtbar machen"
+    >
+      Teilen
+    </button>
+  );
+
+  if (layout === 'bar') {
+    return (
+      <>
+        {undoRedo}
+        {share}
+      </>
+    );
+  }
+
+  return (
+    <div className="space-y-2">
+      <div className="flex items-center gap-1.5">
+        <span className="eyebrow mr-auto">Entwurf</span>
+        {undoRedo}
+        <HistoryButton history={history} onUndoSteps={onUndoSteps} onRedoSteps={onRedoSteps} />
+      </div>
+      <div className="flex gap-1.5">
+        <button className="btn flex-1" onClick={onSave} title="Als Datei speichern">
+          Speichern
+        </button>
+        <button className="btn flex-1" onClick={() => file.current?.click()} title="Eine gespeicherte Datei öffnen">
+          Öffnen
+        </button>
+        <input
+          ref={file}
+          type="file"
+          accept=".json,application/json"
+          className="hidden"
+          onChange={async (e) => {
+            const f = e.target.files?.[0];
+            if (f) onLoad(await f.text());
+            e.target.value = '';
+          }}
+        />
+        {share}
+      </div>
+    </div>
+  );
+}
