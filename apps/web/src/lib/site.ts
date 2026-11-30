@@ -7,7 +7,7 @@
 import type { Metadata } from "next";
 
 export const SITE_URL = (
-  process.env.NEXT_PUBLIC_SITE_URL ?? "https://neu-verbinden.vercel.app"
+  process.env.NEXT_PUBLIC_SITE_URL ?? "https://www.neu-verbinden.de"
 ).replace(/\/$/, "");
 export const SITE_NAME = "neu verbinden";
 export const SITE_TITLE =

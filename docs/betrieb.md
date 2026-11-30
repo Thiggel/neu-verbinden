@@ -110,6 +110,12 @@ Aus demselben Repository werden zwei Vercel-Projekte gespeist:
 | Oberfläche, `neu-verbinden` | `apps/web` | Next.js | `NEXT_PUBLIC_API_URL` |
 | API, `neu-verbinden-api` | Wurzel | Container | alle aus der Tabelle oben, dazu `PORT=8080`, `HH_TRUST_PROXY=1`, `HH_WORKER_IDLE_SECS=600`, `HH_DB_IDLE_SECS=60` |
 
+Die Oberfläche ist unter `www.neu-verbinden.de` erreichbar, deren DNS-Einträge
+bei INWX liegen, während `neu-verbinden.de` und `neu-verbinden.vercel.app` auf
+diese Adresse weiterleiten, die erste in den Domain-Einstellungen bei Vercel,
+die zweite in `next.config.mjs`. `HH_ALLOWED_ORIGIN` lautet deshalb
+`https://www.neu-verbinden.de`.
+
 `DATABASE_URL` wird von der Neon-Integration aus dem Vercel Marketplace
 gesetzt, wenn dort der Free-Tarif gewählt wird. Bei der Einrichtung sind die
 Region Frankfurt zu wählen und Auth sowie Realtime abzuschalten, da die API die

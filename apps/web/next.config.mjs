@@ -14,6 +14,19 @@ const nextConfig = {
     config.experiments = { ...config.experiments, topLevelAwait: true };
     return config;
   },
+  // The site lives at its own domain. The address Vercel gave it first keeps
+  // working for links that were shared before, but leads there, so that search
+  // engines see one site and the API only has to accept one origin.
+  async redirects() {
+    return [
+      {
+        source: '/:path*',
+        has: [{ type: 'host', value: 'neu-verbinden.vercel.app' }],
+        destination: 'https://www.neu-verbinden.de/:path*',
+        permanent: true,
+      },
+    ];
+  },
   async headers() {
     // The datasets carry their version in the filename and the engine carries a
     // content hash in its URL, so both are safe to cache hard in production.
