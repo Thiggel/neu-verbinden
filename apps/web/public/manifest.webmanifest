@@ -1,6 +1,6 @@
 {
-  "name": "Verkehrsnetz-Designer",
-  "short_name": "Netzplan",
+  "name": "neu verbinden",
+  "short_name": "neu verbinden",
   "description": "Zeichne das Nahverkehrsnetz, das du dir für Hamburg oder Berlin wünschst.",
   "lang": "de",
   "start_url": "/",

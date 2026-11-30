@@ -66,10 +66,10 @@ export function SiteHeader() {
   return (
     <header className="sticky top-0 z-30 flex items-center gap-3 border-b border-line bg-paper/95 px-4 py-2.5 backdrop-blur">
       <Link href="/" className="flex items-center gap-2">
-        <span aria-hidden className="grid h-7 w-7 place-items-center rounded-lg bg-ink text-[13px] font-bold text-paper">
-          H
-        </span>
-        <span className="text-[14px] font-semibold">Verkehrsnetz-Designer</span>
+        {/* The site's own icon, which `app/icon.svg` also serves to the browser tab. */}
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src="/icon.svg" alt="" width={28} height={28} className="h-7 w-7" />
+        <span className="text-[14px] font-semibold">neu verbinden</span>
       </Link>
       <nav className="flex gap-1">
         {NAV.map((n) => (

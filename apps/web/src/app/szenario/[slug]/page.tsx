@@ -13,7 +13,7 @@ export async function generateMetadata({
 }): Promise<Metadata> {
   const { slug } = await params;
   const data = await fetchScenario(slug);
-  if (!data) return { title: 'Entwurf · Verkehrsnetz-Designer' };
+  if (!data) return { title: 'Entwurf', robots: { index: false } };
   const km = (v: number) => `${v.toFixed(1).replace('.', ',')} km`;
   const eur = (v: number) =>
     Math.abs(v) >= 1e9
@@ -25,11 +25,15 @@ export async function generateMetadata({
       `${eur(data.investment_eur)}, Nutzen-Kosten-Verhältnis ` +
       `${data.benefit_cost_ratio.toFixed(2).replace('.', ',')}.`;
   return {
-    title: `${data.title} · Verkehrsnetz-Designer`,
+    title: data.title,
     description: summary,
+    alternates: { canonical: `/szenario/${encodeURIComponent(slug)}` },
     openGraph: {
       title: data.title,
       description: summary,
+      url: `/szenario/${encodeURIComponent(slug)}`,
+      siteName: 'neu verbinden',
+      locale: 'de_DE',
       type: 'article',
     },
     twitter: { card: 'summary_large_image', title: data.title, description: summary },

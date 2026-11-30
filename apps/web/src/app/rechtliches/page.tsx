@@ -1,12 +1,13 @@
-import type { Metadata } from 'next';
+import { pageMetadata } from '@/lib/site';
 import Link from 'next/link';
 import { SiteHeader } from '@/components/SiteHeader';
 import { OPERATOR, impressumIsComplete } from '@/lib/impressum';
 
-export const metadata: Metadata = {
-  title: 'Rechtliches · Verkehrsnetz-Designer',
-  description: 'Impressum, Datenschutz, Nutzungsbedingungen und Datenlizenzen.',
-};
+export const metadata = pageMetadata(
+  'Rechtliches',
+  'Impressum, Datenschutz, Nutzungsbedingungen und Datenlizenzen.',
+  '/rechtliches'
+);
 
 function Section({ id, title, children }: { id: string; title: string; children: React.ReactNode }) {
   return (
