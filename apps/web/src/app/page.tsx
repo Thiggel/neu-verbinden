@@ -156,12 +156,12 @@ export default function EditorPage() {
           quick: engine.quickEstimate(),
           history: engine.history(),
         });
-        if (restored) {
-          showToast(
-            staleModel
-              ? `„${restored}" wiederhergestellt und mit dem aktuellen Modell neu gerechnet (vorher ${staleModel})`
-              : `„${restored}" wiederhergestellt`
-          );
+        // A draft that simply comes back is not announced: it is saved on
+        // every change, so the notice appeared on every visit and covered the
+        // welcome hint, while the map and the header already show the draft.
+        // Only what the visitor could not expect is said.
+        if (restored && staleModel) {
+          showToast(`„${restored}" mit dem aktuellen Modell neu gerechnet (vorher ${staleModel})`);
         } else if (brokenDraft) {
           showToast(
             'Der zuletzt gespeicherte Entwurf ließ sich nicht öffnen und wurde im Browser beiseitegelegt.',
