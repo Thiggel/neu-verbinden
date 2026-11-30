@@ -817,7 +817,8 @@ await check('der Fuß steht unten und wird von nichts überdeckt', async () => {
       const r = f.getBoundingClientRect();
       const gap = Math.round(window.innerHeight - r.bottom);
       // What is actually painted where the footer's links are.
-      const link = f.querySelector('a');
+      // The first one that is shown: the phone row comes first and is hidden here.
+      const link = [...f.querySelectorAll('a')].find((a) => a.getBoundingClientRect().width > 0);
       const lr = link.getBoundingClientRect();
       const hit = document.elementFromPoint(lr.left + lr.width / 2, lr.top + lr.height / 2);
       return { gap, height: Math.round(r.height), covered: !f.contains(hit), hit: hit?.tagName };

@@ -36,6 +36,9 @@
   --surface: #ffffff;
   --subtle: #eceef1;
   --line: #e3e5e9;
+  /* Where a menu meets the map. The map's own greys sit close to --line, so
+     panels drawn with it seemed to dissolve into the map. */
+  --edge: #b9bfc9;
   --ink: #14181f;
   --muted: #67707f;
   --canvas: #f5f3ef;
@@ -47,6 +50,7 @@
   --surface: #14181f;
   --subtle: #1c222b;
   --line: #262d38;
+  --edge: #46505f;
   --ink: #eef1f6;
   --muted: #8c96a6;
   --canvas: #12161c;
@@ -89,6 +93,7 @@
   .text-ink { color: var(--ink); }
   .text-muted { color: var(--muted); }
   .border-line { border-color: var(--line); }
+  .border-edge { border-color: var(--edge); }
   .bg-line { background-color: var(--line); }
   .stroke-ink { stroke: var(--ink); }
 }

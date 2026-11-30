@@ -8,8 +8,10 @@ import { HistoryButton, type HistoryState } from '@/components/editor/History';
  * file, open one, and show it to others.
  *
  * `layout="panel"` is the block at the top of the "Bearbeiten" panel;
- * `layout="bar"` is the compact row a phone shows in the header instead, where
- * saving to a file is left out because there is no room and little use for it.
+ * `layout="bar"` is what a phone shows in the header instead: sharing alone.
+ * Saving to a file is left out there, because there is no room and little use
+ * for it, and the steps back and forward sit on the map, next to what they
+ * change (`layout="map"`).
  */
 export function DraftActions({
   onUndo,
@@ -34,7 +36,7 @@ export function DraftActions({
   onSave: () => void;
   onLoad: (json: string) => void;
   onPublish: () => void;
-  layout?: 'panel' | 'bar';
+  layout?: 'panel' | 'bar' | 'map';
 }) {
   const file = useRef<HTMLInputElement>(null);
 
@@ -59,13 +61,12 @@ export function DraftActions({
     </button>
   );
 
-  if (layout === 'bar') {
-    return (
-      <>
-        {undoRedo}
-        {share}
-      </>
-    );
+  if (layout === 'bar') return share;
+  if (layout === 'map') {
+    // Only once there is something to step through, so that a first visit
+    // does not open on two greyed-out arrows.
+    if (!canUndo && !canRedo) return null;
+    return <div className="flex gap-1 [&_.btn]:bg-surface/90 [&_.btn]:backdrop-blur">{undoRedo}</div>;
   }
 
   return (

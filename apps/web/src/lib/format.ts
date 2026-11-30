@@ -29,6 +29,24 @@ export function eurRange(low: number, high: number): string {
   return a === b ? a : `${a} – ${b}`;
 }
 
+/**
+ * A range for tight spaces: one decimal and the unit written once, as in
+ * "5,4–9,1 Mrd. €". Falls back to the full form when the ends differ in unit.
+ */
+export function eurRangeShort(low: number, high: number): string {
+  if (low >= 1e9 && high >= 1e9) {
+    const a = one.format(low / 1e9);
+    const b = one.format(high / 1e9);
+    return a === b ? `${a} Mrd. €` : `${a}–${b} Mrd. €`;
+  }
+  if (low >= 1e6 && high < 1e9) {
+    const a = int.format(Math.round(low / 1e6));
+    const b = int.format(Math.round(high / 1e6));
+    return a === b ? `${a} Mio. €` : `${a}–${b} Mio. €`;
+  }
+  return eurRange(low, high);
+}
+
 export function km(value: number): string {
   return `${value >= 100 ? int.format(value) : one.format(value)} km`;
 }

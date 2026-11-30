@@ -13,6 +13,7 @@
 // A bar that is never in the scroll flow cannot be overlapped by anything in it.
 
 import Link from 'next/link';
+import { useState } from 'react';
 import { openFeedback } from '@/components/Feedback';
 import { OPERATOR } from '@/lib/impressum';
 
@@ -26,9 +27,27 @@ const LEGAL = [
 ];
 
 export function SiteFooter() {
+  // On a phone the full bar took three lines below the map. There it is one
+  // line with the operator's details and the privacy notice, which have to stay
+  // one step away, and the rest folds behind "Mehr".
+  const [more, setMore] = useState(false);
   return (
-    <footer className="shrink-0 border-t border-line bg-surface">
-      <div className="mx-auto flex max-w-[1600px] flex-wrap items-center gap-x-4 gap-y-1 px-4 py-2 text-[12px] text-muted">
+    <footer className="shrink-0 border-t border-edge bg-surface">
+      <div className="flex items-center gap-x-4 px-4 py-1.5 text-[12px] text-muted sm:hidden">
+        <Link className="hover:text-ink" href="/rechtliches#impressum">
+          Impressum
+        </Link>
+        <Link className="hover:text-ink" href="/rechtliches#datenschutz">
+          Datenschutz
+        </Link>
+        <button className="hover:text-ink" onClick={() => openFeedback()}>
+          Feedback
+        </button>
+        <button className="ml-auto hover:text-ink" onClick={() => setMore((m) => !m)} aria-expanded={more}>
+          {more ? 'Weniger' : 'Mehr'}
+        </button>
+      </div>
+      <div className={`mx-auto max-w-[1600px] flex-wrap ${more ? 'flex' : 'hidden'} sm:flex items-center gap-x-4 gap-y-1 px-4 py-2 text-[12px] text-muted`}>
         <span className="font-medium text-ink">Von {OPERATOR.name}</span>
         {/* No mailto: the address is only ever shown written out, on the legal
             page, so that nothing here hands it to a harvester. */}

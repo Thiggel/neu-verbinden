@@ -13,6 +13,7 @@ import { DraftActions } from '@/components/editor/DraftActions';
 import { LoadingScreen } from '@/components/LoadingScreen';
 import { Welcome } from '@/components/Welcome';
 import { Tour } from '@/components/Tour';
+import { MapHint } from '@/components/MapHint';
 import { cityFiguresFrom, cmd, loadEngine, type WasmEngine } from '@/lib/engine';
 import { existingSwitchedOff, ownWorkOnly, scopeOf } from '@/lib/publish-scope';
 import type { DrawEstimate, EditorController } from '@/lib/controller';
@@ -21,7 +22,7 @@ import { api, session } from '@/lib/api';
 import { ensureSession } from '@/lib/account';
 import { useUi, type UiState } from '@/lib/store';
 import type { BaseMap, Diff, LineDetail, StationDetail } from '@/lib/types';
-import { count, eur, eurRange, km } from '@/lib/format';
+import { count, eur, eurRange, eurRangeShort, km } from '@/lib/format';
 import { useMediaQuery } from '@/hooks/useMediaQuery';
 
 import { CITY_KEY, DRAFT_KEY, DRAFT_TEMPLATE_KEY } from '@/lib/drafts';
@@ -601,7 +602,7 @@ export default function EditorPage() {
         {/* Desktop: tools on the left, analysis on the right (plan §19). */}
         {isDesktop && !leftOpen && (
           <button
-            className="rail rail-left border-r border-line"
+            className="rail rail-left border-r border-edge"
             onClick={() => setLeftOpen(true)}
             aria-expanded={false}
             aria-controls="linien-panel"
@@ -616,7 +617,7 @@ export default function EditorPage() {
             id="linien-panel"
             tabIndex={-1}
             aria-label="Bearbeiten"
-            className="flex w-[336px] shrink-0 flex-col border-r border-line bg-paper"
+            className="flex w-[336px] shrink-0 flex-col border-r border-edge bg-paper"
           >
             <PanelHead title="Bearbeiten" side="left" onClose={() => setLeftOpen(false)} />
             <div className="border-b border-line p-3">
@@ -697,7 +698,7 @@ export default function EditorPage() {
               Enter, or Escape, and the interface named none of them. Someone
               who did not already know was left dragging a rubber band around. */}
           {isDesktop && drawing > 0 && (
-            <div className="pointer-events-auto absolute bottom-4 left-1/2 z-20 flex -translate-x-1/2 gap-2 rounded-xl border border-line bg-surface/95 p-2 shadow-lg backdrop-blur">
+            <div className="pointer-events-auto absolute bottom-4 left-1/2 z-20 flex -translate-x-1/2 gap-2 rounded-xl border border-edge bg-surface/95 p-2 shadow-lg backdrop-blur">
               <button
                 className="btn"
                 onClick={() => controllerRef.current?.undoDraftPoint()}
@@ -729,8 +730,8 @@ export default function EditorPage() {
           )}
 
           {/* Live readout while drawing — the cost counter the plan asks for. */}
-          {quick && quick.newKm > 0 && (
-            <div className="pointer-events-none absolute left-3 top-3 z-20 rounded-xl border border-line bg-surface/90 px-3 py-2 shadow-sm backdrop-blur">
+          {quick && quick.newKm > 0 && isDesktop && (
+            <div className="pointer-events-none absolute left-3 top-3 z-20 rounded-xl border border-edge bg-surface/90 px-3 py-2 shadow-sm backdrop-blur">
               <div className="text-[11px] uppercase tracking-wide text-muted">
                 Das würde gebaut
               </div>
@@ -747,14 +748,30 @@ export default function EditorPage() {
               )}
             </div>
           )}
+          {/* On a phone the same figures as one line, which opens the analysis.
+              The four-line card covered a quarter of the map that was left. It
+              gives way to the readout of the line being drawn, which says the
+              more pressing thing at that moment. */}
+          {quick && quick.newKm > 0 && !isDesktop && !estimate && (
+            <button
+              className="absolute left-3 top-3 z-20 max-w-[calc(100%-11rem)] truncate rounded-lg border border-edge bg-surface/90 px-2.5 py-1.5 text-left text-[12px] font-medium tabular-nums shadow-sm backdrop-blur"
+              onClick={() => useUi.setState({ sheet: 'half', selection: null })}
+              title="Kosten und Nutzen ansehen"
+            >
+              {km(quick.newKm)} neu ·{' '}
+              {quick.investmentEur > 0 ? eurRangeShort(quick.investmentLowEur, quick.investmentHighEur) : 'keine Investition'}
+            </button>
+          )}
+
+          <MapHint desktop={isDesktop} hidden={tour || drawing > 0} onTour={startTour} />
 
           {/* Mobile / tablet floating controls (plan §21). */}
           {!isDesktop && (
             <>
-              <div className="pointer-events-auto absolute inset-x-2 bottom-2 z-20 space-y-2">
+              <div className="pointer-events-auto absolute inset-x-2 bottom-2 z-20 flex flex-col gap-2">
                 {estimate && <DrawFeedback estimate={estimate} inline />}
                 {drawing > 0 && (
-                  <div className="flex gap-2 rounded-xl border border-line bg-surface/95 p-2 shadow-lg backdrop-blur">
+                  <div className="flex gap-2 rounded-xl border border-edge bg-surface/95 p-2 shadow-lg backdrop-blur">
                     <button className="btn flex-1" onClick={() => controllerRef.current?.undoDraftPoint()}>
                       Punkt zurück
                     </button>
@@ -766,7 +783,9 @@ export default function EditorPage() {
                     </button>
                   </div>
                 )}
-                <div className="rounded-2xl border border-line bg-surface/95 p-2 shadow-lg backdrop-blur">
+                {/* While a line is being drawn the three buttons above are all
+                    one needs, and the tools would only hide more of the map. */}
+                <div className={`rounded-2xl border border-edge bg-surface/95 p-2 shadow-lg backdrop-blur ${drawing > 0 ? 'hidden' : ''}`}>
                   <div data-tour="mode">
                     <ModeSwitch
                       mode={ui.mode}
@@ -790,15 +809,18 @@ export default function EditorPage() {
                   </div>
                 </div>
               </div>
-              <button
-                onClick={() => setSidebar(sidebar === 'layers' ? 'analysis' : 'layers')}
-                data-tour="lines"
-                className="absolute right-3 top-3 z-20 btn bg-surface/90 backdrop-blur"
-              >
-                Linien
-              </button>
+              <div className="absolute right-3 top-3 z-20 flex gap-1">
+                <DraftActions {...draftActions} layout="map" />
+                <button
+                  onClick={() => setSidebar(sidebar === 'layers' ? 'analysis' : 'layers')}
+                  data-tour="lines"
+                  className="btn bg-surface/90 backdrop-blur"
+                >
+                  Linien
+                </button>
+              </div>
               {sidebar === 'layers' && (
-                <div className="absolute inset-y-0 right-0 z-30 w-[min(340px,88vw)] overflow-y-auto border-l border-line bg-paper shadow-xl animate-rise">
+                <div className="absolute inset-y-0 right-0 z-30 w-[min(340px,88vw)] overflow-y-auto border-l border-edge bg-paper shadow-xl animate-rise">
                   <div className="flex items-center justify-between border-b border-line px-3 py-2">
                     <span className="text-[13px] font-semibold">Linien</span>
                     <button className="btn" onClick={() => setSidebar('analysis')}>
@@ -848,7 +870,7 @@ export default function EditorPage() {
 
         {isDesktop && !rightOpen && (
           <button
-            className="rail border-l border-line"
+            className="rail border-l border-edge"
             onClick={() => setRightOpen(true)}
             aria-expanded={false}
             aria-controls="analyse-panel"
@@ -864,7 +886,7 @@ export default function EditorPage() {
             data-tour="analysis"
             tabIndex={-1}
             aria-label="Analyse"
-            className="flex w-[360px] shrink-0 flex-col border-l border-line bg-paper"
+            className="flex w-[360px] shrink-0 flex-col border-l border-edge bg-paper"
           >
             {!inspector && (
               <PanelHead title="Kosten und Nutzen" side="right" onClose={() => setRightOpen(false)} />
@@ -914,15 +936,49 @@ export default function EditorPage() {
 function DrawFeedback({ estimate, inline = false }: { estimate: DrawEstimate; inline?: boolean }) {
   // On a phone the card sits in the bottom stack, above the buttons. Floating
   // it over them at a fixed offset does not survive the draw controls
-  // appearing, and it ended up hidden underneath them.
+  // appearing, and it ended up hidden underneath them. It is also shorter
+  // there: two lines of figures, and the warnings folded behind their count,
+  // since listed in full they took more of the screen than the map.
+  const [showWarnings, setShowWarnings] = useState(false);
+  if (inline) {
+    const n = estimate.warnings.length;
+    return (
+      <div className="animate-rise rounded-xl border border-edge bg-surface/95 px-3 py-2 shadow-lg backdrop-blur">
+        <div className="flex items-baseline gap-2 text-[13px] tabular-nums">
+          <span className="text-[15px] font-semibold">{km(estimate.km)}</span>
+          <span className="text-muted">{estimate.stations} Stationen</span>
+          <span className="ml-auto font-medium">{eurRange(estimate.investmentLowEur, estimate.investmentHighEur)}</span>
+        </div>
+        <div className="flex items-baseline gap-2 text-[12px] text-muted">
+          <span className="truncate">
+            {estimate.openingYear ? `fertig etwa ${estimate.openingYear}` : ''}
+            {estimate.openingYear && estimate.populationReached > 0 ? ' · ' : ''}
+            {estimate.populationReached > 0 ? `${count(estimate.populationReached)} erreicht` : ''}
+          </span>
+          {n > 0 && (
+            <button
+              className="ml-auto shrink-0 text-amber-700 dark:text-amber-400"
+              onClick={() => setShowWarnings((v) => !v)}
+              aria-expanded={showWarnings}
+            >
+              ⚠ {n} {n === 1 ? 'Hinweis' : 'Hinweise'}
+            </button>
+          )}
+        </div>
+        {showWarnings && n > 0 && (
+          <ul className="mt-1.5 space-y-0.5 border-t border-line pt-1.5">
+            {estimate.warnings.map((w) => (
+              <li key={w} className="text-[11px] leading-snug text-amber-700 dark:text-amber-400">
+                {w}
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
+    );
+  }
   return (
-    <div
-      className={
-        inline
-          ? 'animate-rise pointer-events-none rounded-2xl border border-line bg-surface/95 p-3 shadow-xl backdrop-blur'
-          : 'animate-rise pointer-events-none absolute bottom-4 left-1/2 z-20 w-[min(23rem,calc(100vw-1.5rem))] -translate-x-1/2 rounded-2xl border border-line bg-surface/95 p-3 shadow-xl backdrop-blur'
-      }
-    >
+    <div className="animate-rise pointer-events-none absolute bottom-4 left-1/2 z-20 w-[min(23rem,calc(100vw-1.5rem))] -translate-x-1/2 rounded-2xl border border-edge bg-surface/95 p-3 shadow-xl backdrop-blur">
       <div className="flex items-baseline gap-2">
         <span className="text-[17px] font-semibold tabular-nums">{km(estimate.km)}</span>
         <span className="text-[13px] text-muted">
