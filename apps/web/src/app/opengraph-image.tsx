@@ -17,26 +17,15 @@ const MUTED = "#8f9aab";
 
 const MARK =
   `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96" fill="none">` +
+  `<defs><clipPath id="c"><circle cx="48" cy="48" r="46"/></clipPath></defs>` +
   `<circle cx="48" cy="48" r="46" fill="#151b24"/>` +
-  `<g stroke-linecap="round" stroke-linejoin="round" stroke-width="6">` +
-  `<path d="M14 62 L28 48 H68 L80 36" stroke="#0075BF"/>` +
-  `<path d="M34 16 L48 30 V82" stroke="#008B3C"/>` +
-  `<path d="M20 76 L48 48 L76 20" stroke="#DB2777"/>` +
+  `<g clip-path="url(#c)" stroke-linecap="round" stroke-linejoin="round" stroke-width="6">` +
+  `<path d="M-4 40 H34 L56 18 H100" stroke="#0075BF"/>` +
+  `<path d="M-4 52 H39 L61 30 H100" stroke="#008B3C"/>` +
+  `<path d="M26 52 V62 L40 76 H68" stroke="#DB2777"/>` +
   `</g>` +
-  [
-    [14, 62, "#0075BF"],
-    [80, 36, "#0075BF"],
-    [34, 16, "#008B3C"],
-    [48, 82, "#008B3C"],
-    [20, 76, "#DB2777"],
-    [76, 20, "#DB2777"],
-  ]
-    .map(
-      ([x, y, c]) =>
-        `<circle cx="${x}" cy="${y}" r="4.5" fill="${BG}" stroke="${c}" stroke-width="3"/>`,
-    )
-    .join("") +
-  `<rect x="38" y="40" width="20" height="16" rx="8" fill="${BG}" stroke="${INK}" stroke-width="3"/>` +
+  `<rect x="19" y="33" width="14" height="26" rx="7" fill="${BG}" stroke="${INK}" stroke-width="3"/>` +
+  `<circle cx="68" cy="76" r="4.5" fill="${BG}" stroke="#DB2777" stroke-width="3"/>` +
   `</svg>`;
 
 export default function Image() {
