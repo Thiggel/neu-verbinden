@@ -55,6 +55,21 @@ einen 86 km langen Korridor von Hamburg nach Kiel ergeben sich auf diese Weise
 22 Halte, unter anderem in Kattendorf, Hartenholm, Heidmühlen, Latendorf,
 Groß Kummerfeld, Bissee und Boksee, statt 52 Halten abseits jeder Siedlung.
 
+Eine **Regionalbahn** erhält hingegen keine neuen Halte, weil ein schneller
+Zug, der wie eine S-Bahn hielte, seinen Zweck verfehlte. Sie hält deshalb nur
+an den Endpunkten, an Stationen, die die Nutzerin oder der Nutzer ausdrücklich
+anklickt, und an bestehenden Knoten, die im Umkreis von 300 m an der Strecke
+liegen und in einer festen Liste je Stadt stehen (`stations.regionalStops` in
+`data/cities/<stadt>.json`). Die Liste enthält die Bahnhöfe, an denen heute
+Regional- oder Fernzüge halten: für Berlin nach dem Liniennetzplan des VBB
+([Regionalverkehr Berlin-Brandenburg](https://www.vbb.de/fileadmin/user_upload/VBB/Dokumente/Liniennetze/bahn-regionalverkehr-brandenburg-und-berlin-mit-plusbus-linien.pdf)),
+für Hamburg nach den Fahrplänen von nah.sh
+([RE8/RE80/RB81](https://nah.sh/assets/03-Fahrplan/RE8-RE80-RB81-RB86-Fahrplan2024-2025.pdf))
+und dem Wikipedia-Artikel zum Bahnhof
+[Hasselbrook](https://de.wikipedia.org/wiki/Bahnhof_Hamburg-Hasselbrook).
+Köpenick fehlt in der Liste, weil der dortige Regionalhalt erst geplant ist
+([Berliner Zeitung](https://www.berliner-zeitung.de/article/273180)).
+
 Die **Benennung** folgt der Reihenfolge, in der deutsche Haltestellen
 tatsächlich benannt werden, also zuerst einer stadtweit bekannten Landmarke
 wie einem Flughafen, einer Universität oder einem Stadion, andernfalls der

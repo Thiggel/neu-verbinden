@@ -345,6 +345,15 @@ pub struct StationParams {
     /// spacing where nobody lives and tighten it where people do — which is
     /// what real S-Bahn extensions look like.
     pub station_marginal_value: f64,
+    /// The existing stations a regional train may stop at, by name.
+    ///
+    /// A regional express is fast because it stops only at the large
+    /// interchanges; filling the gaps by spacing gave it a stop every few
+    /// kilometres like an S-Bahn. Where this list is set, an automatically
+    /// placed regional stop is either one of these stations or a place the
+    /// user clicked. The lists are per city (`data/cities/<id>.json`) and
+    /// sourced in docs/modell.md.
+    pub regional_stops: Vec<String>,
 }
 
 impl Default for StationParams {
@@ -384,6 +393,7 @@ impl Default for StationParams {
             },
             rural_naming_radius_m: 4500.0,
             station_marginal_value: 0.42,
+            regional_stops: Vec::new(),
         }
     }
 }

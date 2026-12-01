@@ -148,12 +148,17 @@ pub fn candidates(
         );
     }
 
+    let majors = majors_only(mode, sp);
+
     // Existing network stations within interchange distance (plan §16).
     for n in network.nodes.values() {
         if n.kind != NodeKind::Station {
             continue;
         }
         if mode == Mode::Regional && !network.on_heavy_rail(n.id) {
+            continue;
+        }
+        if majors && !sp.regional_stops.iter().any(|s| *s == n.name) {
             continue;
         }
         let p = n.geo.to_metric();
@@ -172,11 +177,15 @@ pub fn candidates(
         }
     }
 
-    // Landmarks within the search radius (plan §14).
+    // Landmarks within the search radius (plan §14). A regional train limited
+    // to the major stations neither stops for a landmark nor fills the gaps.
     let step = 120.0;
     let samples = ((total / step).ceil() as usize).max(1);
     let mut seen_landmarks: Vec<String> = Vec::new();
     for i in 0..=samples {
+        if majors {
+            break;
+        }
         let along = (i as f64 * step).min(total);
         let p = point_at_distance(line, along);
         for (l, d) in city.landmarks_near(p, sp.landmark_search_radius_m) {
@@ -218,7 +227,11 @@ pub fn candidates(
 
     // Regular spacing candidates fill the gaps.
     let target = sp.target_spacing_m.get(mode);
-    let n = (total / (target * 0.5)).floor() as usize;
+    let n = if majors {
+        0
+    } else {
+        (total / (target * 0.5)).floor() as usize
+    };
     for i in 1..n {
         let along = i as f64 * target * 0.5;
         if along >= total {
@@ -290,6 +303,12 @@ pub fn candidates(
         }
     }
     merged
+}
+
+/// Whether this line stops only at the city's major stations and the user's
+/// clicks, rather than wherever the spacing allows.
+fn majors_only(mode: Mode, sp: &StationParams) -> bool {
+    mode == Mode::Regional && !sp.regional_stops.is_empty()
 }
 
 fn rank(o: &CandidateOrigin) -> u8 {
@@ -630,7 +649,15 @@ pub fn auto_place(
     // accidental doubling-back is a defect.
     let closed = line.len() > 2
         && line[0].distance_to(&line[line.len() - 1]) < sp.min_spacing_m.get(mode);
-    thin_collisions(select(&c, mode, sp), mode, sp, closed)
+    // Every remaining regional candidate is a station the train is meant to
+    // serve, so there is nothing to choose between — only duplicates to drop.
+    // The spacing solver would refuse a gap of 20 km to Bernau or Stade.
+    let picks = if majors_only(mode, sp) {
+        c
+    } else {
+        select(&c, mode, sp)
+    };
+    thin_collisions(picks, mode, sp, closed)
 }
 
 #[cfg(test)]
@@ -894,6 +921,36 @@ mod tests {
                 );
             }
         }
+    }
+
+    /// A regional train stops at the listed major stations, at its ends and
+    /// where the user clicked — not wherever the spacing would allow.
+    #[test]
+    fn a_regional_line_stops_only_at_major_stations_and_clicks() {
+        let (net, city) = (demo_network(), demo_city());
+        let dp = DemandParams::default();
+        let sp = StationParams {
+            regional_stops: vec!["Nord 1".into(), "Nord 3".into()],
+            ..StationParams::default()
+        };
+        // Along the S1, which serves Nord 0 … Nord 4 every 2.4 km.
+        let line = vec![Point::new(1200.0, -9000.0), Point::new(1200.0, 9000.0)];
+        let picked = auto_place(&line, Mode::Regional, &net, &city, &sp, &dp, &[]);
+        let inner: Vec<&str> = picked[1..picked.len() - 1]
+            .iter()
+            .map(|c| c.name.as_str())
+            .collect();
+        assert_eq!(inner, ["Nord 1", "Nord 3"], "Halte: {inner:?}");
+
+        // A click still adds a stop, even between two major stations.
+        let click = [Point::new(1200.0, 6500.0)];
+        let picked = auto_place(&line, Mode::Regional, &net, &city, &sp, &dp, &click);
+        assert_eq!(picked.len(), 5, "Halte: {:?}", picked.iter().map(|c| &c.name).collect::<Vec<_>>());
+
+        // Without a list the old spacing-based placement still applies.
+        let plain = StationParams::default();
+        let picked = auto_place(&line, Mode::Regional, &net, &city, &plain, &dp, &[]);
+        assert!(picked.len() > 4);
     }
 
     #[test]
