@@ -92,6 +92,38 @@ pub fn snap(
     // Touch is less precise than a mouse and gets a more generous radius.
     coarse_pointer: bool,
 ) -> SnapResult {
+    snap_with_majors(
+        raw,
+        origin,
+        mode,
+        network,
+        city,
+        params,
+        metres_per_pixel,
+        coarse_pointer,
+        &[],
+    )
+}
+
+/// Within this distance a regional-train click goes to a listed major station
+/// rather than to whatever smaller station is nearest. A regional train only
+/// calls at the major ones, so a click a few hundred metres off Gesundbrunnen
+/// means Gesundbrunnen, not Bornholmer Straße.
+pub const MAJOR_STATION_SNAP_M: f64 = 900.0;
+
+/// [`snap`] with the list of major stations a regional train calls at.
+#[allow(clippy::too_many_arguments)]
+pub fn snap_with_majors(
+    raw: Point,
+    origin: Option<Point>,
+    mode: Mode,
+    network: &Network,
+    city: &CityData,
+    params: &GeometryParams,
+    metres_per_pixel: f64,
+    coarse_pointer: bool,
+    regional_stops: &[String],
+) -> SnapResult {
     let mpp = metres_per_pixel.max(0.05);
     let touch = if coarse_pointer { 1.7 } else { 1.0 };
     let radius = |px: f64| (px * touch * mpp).min(params.snap_max_m);
@@ -131,8 +163,38 @@ pub fn snap(
         }
     }
 
-    // 1. Existing nodes.
+    // 1. Existing nodes. A regional train first looks for a major station
+    //    within a wider radius and only falls back to the nearest station when
+    //    none is in reach.
+    if mode == Mode::Regional && !regional_stops.is_empty() {
+        let reach = radius(params.snap_node_px).max(MAJOR_STATION_SNAP_M);
+        for n in network.nodes.values() {
+            if n.kind == NodeKind::Waypoint
+                || !network.on_heavy_rail(n.id)
+                || !regional_stops.contains(&n.name)
+            {
+                continue;
+            }
+            let p = n.geo.to_metric();
+            let d = constrained.distance_to(&p);
+            if d <= reach {
+                consider(
+                    &mut best,
+                    SnapTarget::Node {
+                        id: n.id,
+                        name: n.name.clone(),
+                        interchange: n.interchange,
+                    },
+                    p,
+                    d,
+                );
+            }
+        }
+    }
     for n in network.nodes.values() {
+        if best.is_some() && mode == Mode::Regional && !regional_stops.is_empty() {
+            break;
+        }
         if n.kind == NodeKind::Waypoint {
             continue;
         }
@@ -488,6 +550,56 @@ mod tests {
             other => panic!("expected a node, got {other:?}"),
         }
         assert!(r.offset_m < 60.0);
+    }
+
+    #[test]
+    fn a_regional_click_goes_to_a_nearby_major_station() {
+        let mut net = demo_network();
+        let city = demo_city();
+        let params = GeometryParams::default();
+        // Move Nord 0 to 600 m from Nord 1, as Bornholmer Straße sits beside
+        // Gesundbrunnen.
+        let major = net
+            .nodes
+            .values()
+            .find(|n| n.name == "Nord 1")
+            .unwrap()
+            .clone();
+        let minor_id = net.nodes.values().find(|n| n.name == "Nord 0").unwrap().id;
+        net.nodes.get_mut(&minor_id).unwrap().geo = major
+            .geo
+            .to_metric()
+            .add(&Point::new(0.0, -600.0))
+            .to_latlon();
+        let minor = net.nodes[&minor_id].clone();
+        let gap = minor.geo.to_metric().distance_to(&major.geo.to_metric());
+        assert!(gap < MAJOR_STATION_SNAP_M + 40.0, "Abstand {gap}");
+        // Just beside the minor station, still within reach of the major one.
+        let toward = major.geo.to_metric().sub(&minor.geo.to_metric());
+        let near = minor
+            .geo
+            .to_metric()
+            .add(&toward.scale(40.0 / toward.length()));
+        let majors = vec!["Nord 1".to_string()];
+        let r = snap_with_majors(
+            near,
+            None,
+            Mode::Regional,
+            &net,
+            &city,
+            &params,
+            3.0,
+            false,
+            &majors,
+        );
+        assert!(
+            matches!(r.target, SnapTarget::Node { id, .. } if id == major.id),
+            "{:?}",
+            r.target
+        );
+        // Without a list the nearest station wins, as before.
+        let r = snap(near, None, Mode::Regional, &net, &city, &params, 3.0, false);
+        assert!(matches!(r.target, SnapTarget::Node { id, .. } if id == minor.id));
     }
 
     #[test]

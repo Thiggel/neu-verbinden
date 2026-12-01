@@ -158,7 +158,7 @@ pub fn candidates(
         if mode == Mode::Regional && !network.on_heavy_rail(n.id) {
             continue;
         }
-        if majors && !sp.regional_stops.iter().any(|s| *s == n.name) {
+        if majors && !sp.regional_stops.contains(&n.name) {
             continue;
         }
         let p = n.geo.to_metric();

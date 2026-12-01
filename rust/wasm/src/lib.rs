@@ -326,7 +326,7 @@ impl Engine {
             _ => None,
         };
         let m = parse_mode(mode);
-        let r = snap::snap(
+        let r = snap::snap_with_majors(
             raw,
             origin,
             m,
@@ -335,6 +335,7 @@ impl Engine {
             &self.editor.params.geometry,
             metres_per_pixel,
             coarse_pointer,
+            &self.editor.params.stations.regional_stops,
         );
         to_js(&r)
     }
