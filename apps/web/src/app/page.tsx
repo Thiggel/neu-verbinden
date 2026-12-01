@@ -785,43 +785,48 @@ export default function EditorPage() {
           />
 
           {/* What the line being drawn would add, while it is being drawn. */}
-          {estimate && isDesktop && <DrawFeedback estimate={estimate} />}
-
           {/* Finishing a line, on a desktop.
               These three controls existed only in the phone layout. On a wide
               screen the line being drawn followed the pointer with nothing on
               screen to say how to end it: the ways out were a double-click, or
               Enter, or Escape, and the interface named none of them. Someone
               who did not already know was left dragging a rubber band around. */}
-          {isDesktop && drawing > 0 && (
-            <div className="pointer-events-auto absolute bottom-4 left-1/2 z-20 flex -translate-x-1/2 gap-2 rounded-xl border border-edge bg-surface/95 p-2 shadow-lg backdrop-blur">
-              <button
-                className="btn"
-                onClick={() => controllerRef.current?.undoDraftPoint()}
-                title="Letzten Punkt zurücknehmen (Rücktaste)"
-              >
-                Punkt zurück
-              </button>
-              <button
-                className="btn"
-                onClick={() => {
-                  controllerRef.current?.clearDraft();
-                  setDrawing(0);
-                }}
-                title="Verwerfen (Esc)"
-              >
-                Abbrechen
-              </button>
-              <button
-                className="btn btn-primary"
-                onClick={() => {
-                  controllerRef.current?.commitDraft();
-                  setDrawing(0);
-                }}
-                title="Linie abschließen (Enter oder Doppelklick)"
-              >
-                Fertig ({drawing})
-              </button>
+          {/* The readout and the buttons share one column, so the readout
+              stands above the buttons instead of being hidden beneath them. */}
+          {isDesktop && (estimate || drawing > 0) && (
+            <div className="pointer-events-none absolute bottom-4 left-1/2 z-20 flex -translate-x-1/2 flex-col items-center gap-2">
+              {estimate && <DrawFeedback estimate={estimate} />}
+            {drawing > 0 && (
+              <div className="pointer-events-auto flex gap-2 rounded-xl border border-edge bg-surface/95 p-2 shadow-lg backdrop-blur">
+                <button
+                  className="btn"
+                  onClick={() => controllerRef.current?.undoDraftPoint()}
+                  title="Letzten Punkt zurücknehmen (Rücktaste)"
+                >
+                  Punkt zurück
+                </button>
+                <button
+                  className="btn"
+                  onClick={() => {
+                    controllerRef.current?.clearDraft();
+                    setDrawing(0);
+                  }}
+                  title="Verwerfen (Esc)"
+                >
+                  Abbrechen
+                </button>
+                <button
+                  className="btn btn-primary"
+                  onClick={() => {
+                    controllerRef.current?.commitDraft();
+                    setDrawing(0);
+                  }}
+                  title="Linie abschließen (Enter oder Doppelklick)"
+                >
+                  Fertig ({drawing})
+                </button>
+              </div>
+            )}
             </div>
           )}
 
@@ -1071,7 +1076,7 @@ function DrawFeedback({ estimate, inline = false }: { estimate: DrawEstimate; in
     );
   }
   return (
-    <div className="animate-rise pointer-events-none absolute bottom-4 left-1/2 z-20 w-[min(23rem,calc(100vw-1.5rem))] -translate-x-1/2 rounded-2xl border border-edge bg-surface/95 p-3 shadow-xl backdrop-blur">
+    <div className="animate-rise pointer-events-none w-[min(23rem,calc(100vw-1.5rem))] rounded-2xl border border-edge bg-surface/95 p-3 shadow-xl backdrop-blur">
       <div className="flex items-baseline gap-2">
         <span className="text-[17px] font-semibold tabular-nums">{km(estimate.km)}</span>
         <span className="text-[13px] text-muted">

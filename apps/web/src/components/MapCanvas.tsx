@@ -339,7 +339,7 @@ export function MapCanvas({
             <span className="absolute left-1/2 top-1/2 block h-px w-6 -translate-x-1/2 -translate-y-1/2 bg-ink/70" />
             <span className="block h-3.5 w-3.5 rounded-full ring-2 ring-ink/70" />
           </div>
-          <div className="absolute bottom-3 rounded-full bg-ink/85 px-2.5 py-1 text-[11px] font-medium text-paper">
+          <div className="absolute top-3 rounded-full bg-ink/85 px-2.5 py-1 text-[11px] font-medium text-paper">
             Pfeiltasten bewegen · Leertaste setzt einen Halt · Enter beendet
           </div>
         </div>
