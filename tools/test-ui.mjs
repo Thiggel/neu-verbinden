@@ -399,16 +399,17 @@ check('die Planansicht zeigt nur, was gebaut würde', () => {
 // back the moment the reader switched to dark.
 check('der Kartenstil reicht die Einschränkung durch', () => {
   const src = readFileSync(resolve(ROOT, 'apps/web/src/lib/basemap.ts'), 'utf8');
-  assert(/transitSources\(render, focusNew\)/.test(src), 'buildStyle reicht focusNew nicht weiter');
+  assert(/transitSources\(render, focusNew[,)]/.test(src), 'buildStyle reicht focusNew nicht weiter');
   const canvas = readFileSync(resolve(ROOT, 'apps/web/src/components/MapCanvas.tsx'), 'utf8');
   for (const call of canvas.match(/buildStyle\([^)]*\)/g) ?? [])
-    assert(/focusNew|, f\)/.test(call), `buildStyle ohne focusNew: ${call}`);
-  assert(/syncRender\(render, \{ schematic, focusNew \}\)/.test(canvas), 'syncRender ohne focusNew');
+    assert(/focusNew|, f[,)]/.test(call), `buildStyle ohne focusNew: ${call}`);
+  assert(/syncRender\(render, \{ schematic, focusNew[ ,]/.test(canvas), 'syncRender ohne focusNew');
   // The controller re-seeds the very same two sources on every change, so a
   // rule that lives only in the style holds until the first edit and no longer.
+  // It builds them with the style's own function, so the two cannot drift.
   const ctrl = readFileSync(resolve(ROOT, 'apps/web/src/lib/controller.ts'), 'utf8');
-  assert(/opts\.focusNew && !ownLine && seg\.status !== 'to_build'/.test(ctrl), 'der Controller filtert keine Strecken');
-  assert(/opts\.focusNew \? render\.stations\.filter/.test(ctrl), 'der Controller filtert keine Stationen');
+  assert(/transitSources\(render, opts\.focusNew/.test(ctrl), 'der Controller filtert keine Strecken');
+  assert(/focusNew && !ownLine && seg\.status !== 'to_build'/.test(src), 'transitSources filtert keine Strecken');
 });
 
 // A plan published with the network switched off carries nothing but negative
@@ -492,10 +493,10 @@ check('negativer Nutzen wird nicht grün angezeigt', () => {
     );
   assert(/gegenüber dem heutigen Netz/.test(src), 'der Bezugspunkt wird nicht genannt');
   assert(/existingOff > 0 &&/.test(src), 'abgeschaltete Bestandslinien werden nicht erklärt');
-  // The explanation alone leaves the reader with a wrong number and no way back.
-  assert(/Bestand wieder einschalten/.test(src), 'der Hinweis lässt sich nicht befolgen');
+  // The editor never lets the network be switched off, since it is never going
+  // away; every way in, the start as well as a loaded template, puts it back.
   const page = readFileSync(resolve(ROOT, 'apps/web/src/app/page.tsx'), 'utf8');
-  assert(/onRestoreExisting=\{restoreExisting\}/.test(page), 'der Editor reicht die Rückkehr nicht durch');
+  assert((page.match(/includeExisting\(engine\)/g) ?? []).length >= 2, 'der Editor lässt den Bestand abschalten');
 });
 
 // ------------------------------------------------------------ Pflichten --

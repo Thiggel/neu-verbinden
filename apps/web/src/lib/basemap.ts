@@ -112,12 +112,22 @@ const placeholder = (): GeoJSON.FeatureCollection => ({
   ],
 });
 
+/** How strongly an existing line that is not brought forward is drawn. */
+export const FAINT = 0.1;
+
 /** Rendering geometry for the network, as MapLibre sources. */
-export function transitSources(render?: RenderState | null, focusNew = false) {
+export function transitSources(
+  render?: RenderState | null,
+  focusNew = false,
+  opts: { bright?: ReadonlySet<number> | null; schematic?: boolean } = {},
+) {
+  const { bright = null, schematic = false } = opts;
   const lines: GeoJSON.Feature[] = [];
   const stations: GeoJSON.Feature[] = [];
   /** Stations on a line that survived the filter. */
   const shown = new Set<number>();
+  /** Stations on a line drawn at full strength. */
+  const lit = new Set<number>();
   // A line somebody extended is drawn whole, even in the focused view.
   //
   // An extension on its own is a piece of track starting nowhere: the U4 goes
@@ -133,11 +143,17 @@ export function transitSources(render?: RenderState | null, focusNew = false) {
     // creation and again on every theme change, so without it the full network
     // reappeared behind the reader's back the moment they switched to dark.
     const ownLine = l.source !== 'existing' || extended.has(l.id);
+    // In the editor the existing network always counts, since nobody is going
+    // to close it, but drawn at full strength it buries what is planned and
+    // what the visitor draws. It stays in the background at a tenth of its
+    // strength unless the visitor ticks a line to bring it forward.
+    const fade = bright && !ownLine && !bright.has(l.id) ? FAINT : 1;
     const weight = lineWeight(l.mode);
     let drew = false;
     for (const seg of l.segments) {
       if (focusNew && !ownLine && seg.status !== 'to_build') continue;
-      if (seg.geo.length < 2) continue;
+      const coords = schematic ? null : seg.geo;
+      if (!coords || coords.length < 2) continue;
       drew = true;
       lines.push({
         type: 'Feature',
@@ -148,12 +164,13 @@ export function transitSources(render?: RenderState | null, focusNew = false) {
           color: l.color,
           weight,
           planned: seg.status === 'to_build' ? 1 : 0,
-          opacity: seg.status === 'in_service' ? 1 : 0.92,
+          opacity: (seg.status === 'in_service' ? 1 : 0.92) * fade,
         },
-        geometry: { type: 'LineString', coordinates: seg.geo },
+        geometry: { type: 'LineString', coordinates: coords },
       });
     }
     if (drew) for (const id of l.stations) shown.add(id);
+    if (drew && fade === 1) for (const id of l.stations) lit.add(id);
   }
   // Hiding the lines but keeping every station left several hundred coloured
   // dots on the map with nothing under them, which is worse than either showing
@@ -174,7 +191,7 @@ export function transitSources(render?: RenderState | null, focusNew = false) {
         name: st.name,
         color: st.colors[0] ?? '#334155',
         interchange: st.interchange ? 1 : 0,
-        opacity: st.status === 'in_service' ? 1 : 0.9,
+        opacity: (st.status === 'in_service' ? 1 : 0.9) * (bright && !lit.has(st.id) ? FAINT : 1),
       },
       geometry: { type: 'Point', coordinates: [st.lon, st.lat] },
     });
@@ -325,10 +342,11 @@ export function buildStyle(
   basemap: BaseMap,
   palette: Palette,
   render?: RenderState | null,
-  focusNew = false
+  focusNew = false,
+  bright: ReadonlySet<number> | null = null,
 ): StyleSpecification {
   const s = baseMapSources(basemap);
-  const transit = transitSources(render, focusNew);
+  const transit = transitSources(render, focusNew, { bright });
   return {
     version: 8,
     // No glyphs and no sprite: all labels are rendered as HTML above the canvas,
@@ -555,7 +573,9 @@ export function buildStyle(
             16,
             ['+', ['*', ['get', 'weight'], 9], 4],
           ],
-          'line-opacity': 0.85,
+          // The casing fades with its line, or a faint line would leave a
+          // white ribbon across the map where it used to be.
+          'line-opacity': ['*', 0.85, ['get', 'opacity']],
         },
       },
       // Two layers rather than one: `line-dasharray` takes no data expression,
@@ -581,7 +601,7 @@ export function buildStyle(
         paint: {
           'line-color': ['get', 'color'],
           'line-width': transitWidth(),
-          'line-opacity': 0.95,
+          'line-opacity': ['*', 0.95, ['get', 'opacity']],
           'line-dasharray': [1.9, 1.1],
         },
       },

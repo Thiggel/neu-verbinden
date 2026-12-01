@@ -74,6 +74,12 @@
     outline-offset: 2px;
     border-radius: 6px;
   }
+  /* The side panels take focus only so that the skip links can land there;
+     a ring around a whole panel is clipped by the window to a thick line
+     along its top edge, which reads as a broken border after a click. */
+  aside[tabindex='-1']:focus {
+    outline: none;
+  }
   @media (prefers-reduced-motion: reduce) {
     *,
     *::before,
@@ -192,6 +198,20 @@
     cursor: pointer;
   }
   .rail:hover { background: var(--subtle); }
+  .rail:focus-visible { outline-offset: -3px; }
+  .rail-pen {
+    display: grid;
+    place-items: center;
+    width: 2rem;
+    height: 2rem;
+    margin: 0.625rem auto 0;
+    border: 1px solid var(--edge);
+    border-radius: 0.5rem;
+    background: var(--surface);
+    color: var(--ink);
+  }
+  .rail-pen:hover { background: var(--subtle); }
+  .rail-pen[aria-pressed='true'] { background: var(--ink); border-color: var(--ink); color: var(--paper); }
   .rail-label {
     writing-mode: vertical-rl;
     white-space: nowrap;

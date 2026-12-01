@@ -92,8 +92,11 @@ export function LineInspector({
   onToggle,
   onFocusStation,
   onSetColor,
+  bright,
 }: {
   detail: LineDetail;
+  /** Whether an existing line is drawn at full strength. */
+  bright?: boolean;
   infrastructures: [string, string][];
   onExtend: (end: 'start' | 'finish') => void;
   onShorten: (end: 'start' | 'finish') => void;
@@ -152,14 +155,16 @@ export function LineInspector({
         </section>
       )}
 
+      {/* An existing line is always part of the scenario, so the box here
+          only brings it forward on the map. */}
       <label className="flex items-center gap-2 text-[13px]">
         <input
           type="checkbox"
-          checked={detail.included}
+          checked={detail.source === 'existing' ? !!bright : detail.included}
           onChange={(e) => onToggle(e.target.checked)}
           className="h-4 w-4 accent-slate-900 dark:accent-slate-100"
         />
-        Teil des Szenarios
+        {detail.source === 'existing' ? 'Auf der Karte hervorheben' : 'Teil des Szenarios'}
       </label>
 
       <div className="grid grid-cols-2 gap-2">

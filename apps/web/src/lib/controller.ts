@@ -8,7 +8,7 @@
 
 import type { GeoJSONSource, Map as MlMap, MapMouseEvent, MapTouchEvent } from 'maplibre-gl';
 import { cmd, type WasmEngine } from './engine';
-import { lineWeight } from './basemap';
+import { transitSources } from './basemap';
 import type { Diff, Mode, RenderState, SnapResult, StationPreview } from './types';
 import type { Tool } from './store';
 
@@ -561,78 +561,24 @@ export class EditorController {
     }, 90);
   }
 
-  /** Push the engine's render state into the map sources. */
+  /**
+   * Push the engine's render state into the map sources.
+   *
+   * The features come from `transitSources`, which also seeds the style on
+   * creation and on every theme change, so that the two cannot disagree about
+   * what is drawn and how strongly.
+   */
   syncRender(
     render: RenderState,
-    opts: { schematic?: boolean; highlight?: number[]; focusNew?: boolean } = {},
+    opts: { schematic?: boolean; focusNew?: boolean; bright?: ReadonlySet<number> | null } = {},
   ) {
-    const lines: GeoJSON.Feature[] = [];
-    // Stations of lines that survived the filter; see `transitSources`, which
-    // seeds the same two sources from the style and has to agree with this.
-    const shown = new Set<number>();
-    // See `transitSources`: a line that something extends is drawn whole, or the
-    // extension starts nowhere.
-    const extended = new Set<number>();
-    for (const l of render.lines) {
-      if (l.included && l.extends != null) extended.add(l.extends);
-    }
-    for (const l of render.lines) {
-      if (!l.included) continue;
-      // Reading somebody else's plan, the whole existing network drawn at full
-      // strength buries the two lines the plan is actually about. `focusNew`
-      // keeps what would be built, plus the rest of any line the author drew, so
-      // a route that runs partly on existing track still reads as one route
-      // rather than as disconnected fragments.
-      const ownLine = l.source !== 'existing' || extended.has(l.id);
-      const weight = lineWeight(l.mode);
-      let drew = false;
-      for (const seg of l.segments) {
-        if (opts.focusNew && !ownLine && seg.status !== 'to_build') continue;
-        const coords = opts.schematic ? null : seg.geo;
-        if (!coords || coords.length < 2) continue;
-        drew = true;
-        lines.push({
-          type: 'Feature',
-          properties: {
-            id: seg.id,
-            line: l.id,
-            label: l.label,
-            color: l.color,
-            weight,
-            planned: seg.status === 'to_build' ? 1 : 0,
-            opacity: seg.status === 'in_service' ? 1 : 0.92,
-          },
-          geometry: { type: 'LineString', coordinates: coords },
-        });
-      }
-      if (drew) for (const id of l.stations) shown.add(id);
-    }
-    this.setSource('transit-lines', { type: 'FeatureCollection', features: lines });
-
-    this.setSource('transit-stations', {
-      type: 'FeatureCollection',
-      features: (opts.focusNew ? render.stations.filter((s) => shown.has(s.id)) : render.stations).map((s) => ({
-        type: 'Feature',
-        properties: {
-          id: s.id,
-          name: s.name,
-          color: s.colors[0] ?? '#334155',
-          interchange: s.interchange ? 1 : 0,
-          opacity: s.status === 'in_service' ? 1 : 0.9,
-        },
-        geometry: { type: 'Point', coordinates: [s.lon, s.lat] },
-      })),
+    const { lines, stations } = transitSources(render, opts.focusNew ?? false, {
+      bright: opts.bright,
+      schematic: opts.schematic,
     });
-
-    if (opts.highlight?.length) {
-      const set = new Set(opts.highlight);
-      this.setSource('highlight', {
-        type: 'FeatureCollection',
-        features: lines.filter((f) => set.has(f.properties!.id as number)),
-      });
-    } else {
-      this.setSource('highlight', EMPTY);
-    }
+    this.setSource('transit-lines', lines);
+    this.setSource('transit-stations', stations);
+    this.setSource('highlight', EMPTY);
   }
 
   // ------------------------------------------------------------ flourish --

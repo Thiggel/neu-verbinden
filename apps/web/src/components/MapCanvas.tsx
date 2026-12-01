@@ -9,6 +9,7 @@ import type { Tool } from '@/lib/store';
 import type { CityEntry, WasmEngine } from '@/lib/engine';
 import type { BaseMap, Diff, RenderState, SnapResult } from '@/lib/types';
 import { LabelOverlay } from './LabelOverlay';
+import { PlanCallouts, type Callout } from './PlanCallouts';
 import { closeUpStreets } from '@/lib/close-up-streets';
 
 interface Props {
@@ -40,6 +41,15 @@ interface Props {
    *  the read-only plan map, where the point is somebody's proposal and not the
    *  seven hundred kilometres it is drawn on top of. */
   focusNew?: boolean;
+  /**
+   * Existing lines drawn at full strength. When given, every other existing
+   * line is drawn faintly, since in the editor the network everyone already
+   * has is the background to what is planned and drawn.
+   */
+  bright?: ReadonlySet<number> | null;
+  /** Planned projects to name on the map, with what each is worth alone. */
+  callouts?: Callout[] | null;
+  onCallout?: (id: number) => void;
 }
 
 /** Fallback frame, used only until the city's own centre is known. */
@@ -90,6 +100,9 @@ export function MapCanvas({
   city,
   tool,
   focusNew = false,
+  bright = null,
+  callouts = null,
+  onCallout,
 }: Props) {
   const container = useRef<HTMLDivElement>(null);
   const mapRef = useRef<MlMap | null>(null);
@@ -104,7 +117,7 @@ export function MapCanvas({
     const bounds = cityBounds(basemap);
     const m = new maplibregl.Map({
       container: container.current,
-      style: buildStyle(basemap, dark ? DARK : LIGHT, render, focusNew),
+      style: buildStyle(basemap, dark ? DARK : LIGHT, render, focusNew, bright),
       center: initialCenter ?? INITIAL.center,
       zoom: INITIAL.zoom,
       ...(bounds ? { bounds, fitBoundsOptions: { padding: 12 } } : {}),
@@ -224,8 +237,8 @@ export function MapCanvas({
   // The latest props, for the deferred restyle below: it may run a moment after
   // the effect that scheduled it, and it must build the style from what is
   // current then, not from what was current when the theme was switched.
-  const latest = useRef({ basemap, render, focusNew });
-  latest.current = { basemap, render, focusNew };
+  const latest = useRef({ basemap, render, focusNew, bright });
+  latest.current = { basemap, render, focusNew, bright };
 
   // Theme changes rebuild the style, then the render state is re-applied.
   useEffect(() => {
@@ -234,8 +247,8 @@ export function MapCanvas({
     // The new style carries the current network with it, so nothing has to be
     // re-applied afterwards.
     const apply = () => {
-      const { basemap: b, render: r, focusNew: f } = latest.current;
-      m.setStyle(buildStyle(b, dark ? DARK : LIGHT, r, f));
+      const { basemap: b, render: r, focusNew: f, bright: br } = latest.current;
+      m.setStyle(buildStyle(b, dark ? DARK : LIGHT, r, f, br));
     };
     // `isStyleLoaded()` is false while any source is still settling, and this
     // used to give up when it was — silently. Switch the theme early, or on a
@@ -254,8 +267,8 @@ export function MapCanvas({
   }, [dark]);
 
   useEffect(() => {
-    if (render) controllerRef.current?.syncRender(render, { schematic, focusNew });
-  }, [render, schematic, focusNew]);
+    if (render) controllerRef.current?.syncRender(render, { schematic, focusNew, bright });
+  }, [render, schematic, focusNew, bright]);
 
 
   useEffect(() => {
@@ -334,6 +347,9 @@ export function MapCanvas({
           hovered={hovered}
           selected={selectedStation}
         />
+      )}
+      {map && render && callouts && callouts.length > 0 && (
+        <PlanCallouts map={map} lines={render.lines} callouts={callouts} onSelect={(id) => onCallout?.(id)} />
       )}
       {cursor.snap && <SnapCursor map={map} snap={cursor.snap} />}
     </div>

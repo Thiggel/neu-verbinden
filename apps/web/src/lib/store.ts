@@ -69,6 +69,12 @@ export interface UiState {
   reducedMotion: boolean;
   schematic: boolean;
   hint: string | null;
+  /**
+   * Existing lines the visitor brought forward. The existing network is always
+   * part of the scenario, since nobody is going to close it, and is drawn
+   * faintly unless its line is listed here.
+   */
+  brightLines: number[];
 
   set: (patch: Partial<UiState>) => void;
   setTool: (t: Tool) => void;
@@ -110,6 +116,7 @@ export const useUi = create<UiState>((set) => ({
   reducedMotion: false,
   schematic: false,
   hint: null,
+  brightLines: [],
 
   set: (patch) => set(patch),
   setTool: (tool) =>

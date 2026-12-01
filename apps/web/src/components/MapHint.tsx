@@ -60,27 +60,20 @@ export function MapHint({
       role="status"
       className="pointer-events-auto absolute left-1/2 z-20 w-[min(420px,calc(100%-24px))] -translate-x-1/2 animate-rise rounded-2xl border border-edge bg-surface/95 p-4 text-[13.5px] leading-relaxed shadow-xl backdrop-blur max-lg:top-16 lg:top-3"
     >
-      <p className="font-semibold">Willkommen! Hier siehst du alle bestehenden Linien.</p>
+      <p className="font-semibold">Willkommen! Blass siehst du das heutige Netz.</p>
+      <p className="mt-2">
+        Kräftig gezeichnet sind die geplanten Vorhaben, deren Schild zeigt, ob sie der Stadt für sich allein
+        mehr nützen als kosten.
+      </p>
       {desktop ? (
-        <>
-          <p className="mt-2">
-            Links kannst du das Menü zum Bearbeiten öffnen und rechts ein Menü, in dem du Kosten und Nutzen
-            vergleichst.
-          </p>
-          <p className="mt-2">
-            Ganz oben links wählst du zwischen dem Bestand, den geplanten Vorhaben und einer ganz leeren Karte.
-          </p>
-        </>
+        <p className="mt-2">
+          Mit dem Stift links zeichnest du eigene Linien, während rechts ein Menü Kosten und Nutzen vergleicht.
+        </p>
       ) : (
-        <>
-          <p className="mt-2">
-            Unten wählst du das Verkehrsmittel und das Werkzeug zum Bearbeiten, während du über „Analyse“ Kosten
-            und Nutzen vergleichst.
-          </p>
-          <p className="mt-2">
-            Ganz oben wählst du zwischen dem Bestand, den geplanten Vorhaben und einer ganz leeren Karte.
-          </p>
-        </>
+        <p className="mt-2">
+          Unten wählst du das Werkzeug, mit dem du eigene Linien zeichnest, während du über „Analyse“ Kosten und
+          Nutzen vergleichst.
+        </p>
       )}
       <div className="mt-3 flex items-start justify-end gap-2">
         <button

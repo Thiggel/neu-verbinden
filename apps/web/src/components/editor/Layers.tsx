@@ -2,7 +2,8 @@
 
 // Independent visibility per line, grouped by where the line comes from
 // (plan §12). Toggling a planned project on is what makes it part of the
-// scenario — and therefore part of the cost.
+// scenario — and therefore part of the cost. The existing network is always
+// part of it, so there the box only brings a line forward on the map.
 
 import { useMemo, useState } from 'react';
 import { km, MODE_LABEL, SOURCE_LABEL, eur } from '@/lib/format';
@@ -11,7 +12,7 @@ import type { LineGeometry, SourceKind } from '@/lib/types';
 const ORDER: SourceKind[] = ['existing', 'planned', 'proposal', 'user'];
 
 const GROUP_NOTE: Record<SourceKind, string> = {
-  existing: 'Linien, die heute fahren.',
+  existing: 'Linien, die heute fahren und deshalb immer mitgerechnet werden, während das Häkchen sie auf der Karte hervorhebt.',
   planned: 'Vorhaben, die offiziell geplant oder im Bau sind.',
   proposal: 'Alternativen aus der politischen Debatte, die sich als Szenario durchrechnen lassen.',
   user: 'Linien, die du gezeichnet hast.',
@@ -23,8 +24,11 @@ export function Layers({
   onSelect,
   onHover,
   selectedLine,
+  bright,
 }: {
   lines: LineGeometry[];
+  /** Existing lines drawn at full strength. */
+  bright: ReadonlySet<number>;
   onToggle: (id: number, included: boolean) => void;
   onSelect: (id: number) => void;
   onHover: (id: number | null) => void;
@@ -53,7 +57,8 @@ export function Layers({
   return (
     <div className="space-y-3 p-3">
       {groups.map(([source, list]) => {
-        const on = list.filter((l) => l.included).length;
+        const shown = (l: LineGeometry) => (source === 'existing' ? bright.has(l.id) : l.included);
+        const on = list.filter(shown).length;
         const isCollapsed = collapsed.has(source);
         return (
           <section key={source} className="rounded-xl border border-line bg-surface">
@@ -99,10 +104,10 @@ export function Layers({
                       >
                         <input
                           type="checkbox"
-                          checked={l.included}
+                          checked={shown(l)}
                           onChange={(e) => onToggle(l.id, e.target.checked)}
                           className="h-4 w-4 shrink-0 accent-slate-900 dark:accent-slate-100"
-                          aria-label={`${l.label} ${l.name} anzeigen`}
+                          aria-label={`${l.label} ${l.name} ${source === 'existing' ? 'hervorheben' : 'anzeigen'}`}
                         />
                         <button
                           className="flex min-w-0 flex-1 items-center gap-2 text-left"

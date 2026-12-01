@@ -50,6 +50,19 @@ function initialCity(): string | undefined {
   return guess ?? undefined;
 }
 
+/**
+ * Switch every existing line back on.
+ *
+ * The existing network is always part of the scenario, since no plan is going
+ * to close it, and a draft or document saved while the editor still allowed
+ * that would otherwise appraise a city without trains.
+ */
+function includeExisting(engine: WasmEngine) {
+  for (const l of engine.renderState().lines) {
+    if (l.source === 'existing' && !l.included) engine.setLineIncluded(l.id, true);
+  }
+}
+
 export default function EditorPage() {
   const ui = useUi();
   const engineRef = useRef<WasmEngine | null>(null);
@@ -97,7 +110,13 @@ export default function EditorPage() {
         let restored: string | null = null;
         let staleModel: string | null = null;
         let brokenDraft = false;
-        let templateId = 'bestand';
+        // A first visit opens on what the city has decided to build, so that
+        // the map shows the plans next to the network they extend. A city
+        // without any plans has only the existing network to offer.
+        const firstTemplate = engine.templates().some((t: { id: string }) => t.id === 'beschlossen')
+          ? 'beschlossen'
+          : 'bestand';
+        let templateId = firstTemplate;
         const draftKey = `${DRAFT_KEY}-${city.id}`;
         try {
           const saved = localStorage.getItem(draftKey);
@@ -113,6 +132,7 @@ export default function EditorPage() {
               engine.recalculateWithCurrentModel();
               staleModel = info.calculationVersion;
             }
+            includeExisting(engine);
             templateId = localStorage.getItem(`${DRAFT_TEMPLATE_KEY}-${city.id}`) ?? '';
           }
         } catch {
@@ -136,7 +156,7 @@ export default function EditorPage() {
         // over a network that was nothing of the sort.
         const known =
             templateId === '' || engine.templates().some((t: { id: string }) => t.id === templateId);
-        if (!known) templateId = engine.templates()[0]?.id ?? 'bestand';
+        if (!known) templateId = firstTemplate;
         if (!restored) engine.loadTemplate(templateId);
         // The figures the "i" explanations quote describe the *city*, so they
         // come from `cityParams()` rather than `params()`. The two differ the
@@ -315,6 +335,14 @@ export default function EditorPage() {
     (id: number, included: boolean) => {
       const engine = engineRef.current;
       if (!engine) return;
+      // The existing network always counts, so its box only decides how
+      // strongly the line is drawn and leaves the scenario as it is.
+      const line = useUi.getState().render?.lines.find((l) => l.id === id);
+      if (line?.source === 'existing') {
+        const bright = useUi.getState().brightLines.filter((b) => b !== id);
+        useUi.setState({ brightLines: included ? [...bright, id] : bright });
+        return;
+      }
       try {
         engine.setLineIncluded(id, included);
         refresh(null);
@@ -360,27 +388,54 @@ export default function EditorPage() {
     if (sel) setRightOpen(true);
   }, [sel]);
 
-  const existingOff = useMemo(
-    () => (ui.render?.lines ?? []).filter((l) => l.source === 'existing' && !l.included).length,
-    [ui.render],
-  );
+  const bright = useMemo(() => new Set(ui.brightLines), [ui.brightLines]);
 
-  // Explaining the minus sign is not enough on its own. Nobody switches the
-  // whole existing network off on purpose to appraise a tram line; they clear
-  // the list to see their own work and the appraisal quietly becomes "what if
-  // Hamburg had no trains". One click back.
-  const restoreExisting = useCallback(() => {
+  // What each planned project is worth on its own, against today's network.
+  //
+  // Computed once per city, one project at a time and off the first frame, so
+  // that the map is usable while the eight or so appraisals run. Each one is
+  // simulated with only that project and the existing network switched on;
+  // the scenario itself is not touched.
+  const [planValues, setPlanValues] = useState<Record<number, number>>({});
+  const cityId = ui.city?.id;
+  useEffect(() => {
     const engine = engineRef.current;
-    if (!engine) return;
+    if (!ui.ready || !engine) return;
+    setPlanValues({});
+    let doc: { network: { lines: Record<string, { source: string; included: boolean }> } };
     try {
-      for (const l of useUi.getState().render?.lines ?? []) {
-        if (l.source === 'existing' && !l.included) engine.setLineIncluded(l.id, true);
-      }
-      refresh(null);
-    } catch (e) {
-      showToast(String((e as Error).message), 'warn');
+      doc = JSON.parse(engine.toDocument('Einzelbewertung'));
+    } catch {
+      return;
     }
-  }, [refresh, showToast]);
+    const ids = Object.keys(doc.network.lines).filter((k) => doc.network.lines[k].source === 'planned');
+    let cancelled = false;
+    let timer: ReturnType<typeof setTimeout>;
+    const step = (i: number) => {
+      if (cancelled || i >= ids.length) return;
+      const id = ids[i];
+      for (const [k, l] of Object.entries(doc.network.lines)) l.included = l.source === 'existing' || k === id;
+      try {
+        const npv = engine.simulateDocument(JSON.stringify(doc)).appraisal.npvEur;
+        if (Number.isFinite(npv)) setPlanValues((v) => ({ ...v, [Number(id)]: npv }));
+      } catch {}
+      timer = setTimeout(() => step(i + 1), 30);
+    };
+    timer = setTimeout(() => step(0), 600);
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+    };
+  }, [ui.ready, cityId]);
+
+  // The planned projects in the scenario are named on the map while nothing
+  // else is going on, since while drawing the labels would only be in the way.
+  const callouts = useMemo(() => {
+    if (ui.tool !== 'select' || !ui.render) return null;
+    return ui.render.lines
+      .filter((l) => l.source === 'planned' && l.included && planValues[l.id] != null)
+      .map((l) => ({ id: l.id, npv: planValues[l.id] }));
+  }, [ui.tool, ui.render, planValues]);
 
   const inspector = useMemo(() => {
     const engine = engineRef.current;
@@ -413,13 +468,14 @@ export default function EditorPage() {
           }}
           onRegenerate={() => controllerRef.current?.run(cmd.regenerateStations(d.id))}
           onToggle={(included) => toggleLine(d.id, included)}
+          bright={bright.has(d.id)}
           onFocusStation={focusStation}
           onSetColor={(color) => controllerRef.current?.run(cmd.setLineStyle(d.id, { color }))}
         />
       );
     }
     return null;
-  }, [sel, ui.stationDetail, ui.lineDetail, focusStation, setTool, showToast, toggleLine]);
+  }, [sel, ui.stationDetail, ui.lineDetail, focusStation, setTool, showToast, toggleLine, bright]);
 
   if (ui.error) {
     return (
@@ -479,6 +535,7 @@ export default function EditorPage() {
       // superseded model helps nobody — least of all when publishing
       // would quietly produce different ones.
       if (!info.current) engine.recalculateWithCurrentModel();
+      includeExisting(engine);
       useUi.setState({ scenarioTitle: info.title, templateId: '' });
       refresh(null);
       const loaded = info.current
@@ -601,16 +658,33 @@ export default function EditorPage() {
       <div className="relative flex min-h-0 flex-1">
         {/* Desktop: tools on the left, analysis on the right (plan §19). */}
         {isDesktop && !leftOpen && (
-          <button
-            className="rail rail-left border-r border-edge"
-            onClick={() => setLeftOpen(true)}
-            aria-expanded={false}
-            aria-controls="linien-panel"
-            title="Linien zeichnen, ändern und den Entwurf speichern oder teilen"
-          >
-            <span aria-hidden>›</span>
-            <span className="rail-label">Bearbeiten</span>
-          </button>
+          // The pen sits on the folded panel, so that drawing is one click away
+          // and the strip says that the map can be changed, not only opened.
+          <div className="flex shrink-0 flex-col border-r border-edge bg-paper">
+            <button
+              type="button"
+              className="rail-pen"
+              onClick={() => setTool('draw')}
+              aria-label="Linie zeichnen"
+              title="Linie zeichnen"
+              aria-pressed={ui.tool === 'draw'}
+            >
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+                <path d="M12 20h9" />
+                <path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z" />
+              </svg>
+            </button>
+            <button
+              className="rail rail-left flex-1"
+              onClick={() => setLeftOpen(true)}
+              aria-expanded={false}
+              aria-controls="linien-panel"
+              title="Linien zeichnen, ändern und den Entwurf speichern oder teilen"
+            >
+              <span aria-hidden>›</span>
+              <span className="rail-label">Bearbeiten</span>
+            </button>
+          </div>
         )}
         {isDesktop && leftOpen && (
           <aside
@@ -648,6 +722,7 @@ export default function EditorPage() {
               <Layers
                 lines={ui.render?.lines ?? []}
                 onToggle={toggleLine}
+                bright={bright}
                 onSelect={(id) => handlePick('line', id)}
                 onHover={setHoverLine}
                 selectedLine={sel?.kind === 'line' ? sel.id : null}
@@ -667,12 +742,15 @@ export default function EditorPage() {
             tool={ui.tool}
             schematic={ui.schematic}
             highlightLine={hoverLine ?? (sel?.kind === 'line' ? sel.id : null)}
+            bright={bright}
+            callouts={callouts}
+            onCallout={(id) => handlePick('line', id)}
             onReady={(c, m) => {
               controllerRef.current = c;
               mapRef.current = m;
               c.setTool(useUi.getState().tool);
               c.setMode(useUi.getState().mode);
-              if (useUi.getState().render) c.syncRender(useUi.getState().render!);
+              if (useUi.getState().render) c.syncRender(useUi.getState().render!, { bright: new Set(useUi.getState().brightLines) });
             }}
             onChange={(d) => {
               setDrawing(0);
@@ -830,6 +908,7 @@ export default function EditorPage() {
                   <Layers
                     lines={ui.render?.lines ?? []}
                     onToggle={toggleLine}
+                    bright={bright}
                     onSelect={(id) => handlePick('line', id)}
                     onHover={setHoverLine}
                     selectedLine={sel?.kind === 'line' ? sel.id : null}
@@ -861,8 +940,6 @@ export default function EditorPage() {
               {inspector ?? <Analysis
                   result={ui.result}
                   compact={!isTablet}
-                  existingOff={existingOff}
-                  onRestoreExisting={restoreExisting}
                 />}
             </BottomSheet>
           )}
@@ -907,8 +984,6 @@ export default function EditorPage() {
             ) : (
               <Analysis
                 result={ui.result}
-                existingOff={existingOff}
-                onRestoreExisting={restoreExisting}
               />
             )}
           </aside>

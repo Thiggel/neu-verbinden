@@ -188,36 +188,23 @@ await check('die Stadt lässt sich wechseln', async () => {
 
 // ------------------------------------------------------------- die Ebenen --
 
-await check('Bestandslinien lassen sich ab- und wieder anschalten', async () => {
+await check('der Bestand bleibt Teil der Rechnung, das Häkchen hebt ihn nur hervor', async () => {
   const { page, context } = await open();
   await start(page);
   const before = await metric(page, 'Netz');
-  await page.getByRole('button', { name: 'alle aus' }).first().click();
-  await waitForMetric(page, 'Netz', (v) => v !== before);
-  // The warning has to be actionable, not merely present.
-  await page.getByRole('button', { name: 'Bestand wieder einschalten' }).click();
-  const back = await waitForMetric(page, 'Netz', (v) => v === before);
-  assert(back === before, `nach dem Einschalten steht ${back} statt ${before}`);
-  await context.close();
-});
-
-await check('ein abgeschalteter Bestand färbt den Nutzen rot', async () => {
-  const { page, context } = await open();
-  await start(page);
-  await page.getByRole('button', { name: 'alle aus' }).first().click();
-  await waitForMetric(page, 'Nutzen', (v) => v.includes('−') || /\s-\d/.test(v));
-  const red = await page.evaluate(() => {
-    for (const el of document.querySelectorAll('div')) {
-      if (el.textContent?.trim() === 'Nutzen' && el.className.includes('uppercase')) {
-        const value = el.parentElement?.nextElementSibling;
-        return { text: value?.textContent ?? '', cls: value?.className ?? '' };
-      }
-    }
-    return null;
-  });
-  assert(red, 'die Kennzahl Nutzen ist nicht auffindbar');
-  assert(red.text.includes('−') || red.text.includes('-'), `Nutzen ist nicht negativ: ${red.text}`);
-  assert(/rose-600/.test(red.cls), `ein negativer Nutzen steht nicht in Rot: ${red.cls}`);
+  // The first group is the existing network, which starts faint; its button
+  // brings every line forward without touching the figures.
+  await page.getByRole('button', { name: 'alle an' }).first().click();
+  await page.waitForTimeout(800);
+  const after = await metric(page, 'Netz');
+  assert(after === before, `das Hervorheben änderte das Netz von ${before} auf ${after}`);
+  const faint = await page.evaluate(() =>
+    window.__map
+      ?.getSource('transit-lines')
+      ?.serialize()
+      .data.features.filter((f) => f.properties?.opacity < 0.5).length ?? -1
+  );
+  assert(faint === 0, `nach dem Hervorheben sind noch ${faint} Streckenteile blass`);
   await context.close();
 });
 
