@@ -94,7 +94,9 @@ export function Welcome({
             wann sie fertig sein könnten, wem sie nützen und wie machbar sie
             wären. Auf diese Weise (hoffe ich) können wir gemeinsam an unserer
             Willensbildung arbeiten, die solchen Entscheidungen vorausgehen
-            sollte, und fertige Entwürfe lassen sich mit anderen teilen.
+            sollte, und fertige Entwürfe lassen sich mit anderen teilen oder
+            als Brief, dem Karte und Kennzahlen beiliegen, an die zuständige
+            Verwaltung schicken.
           </p>
         </div>
 

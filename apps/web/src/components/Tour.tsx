@@ -73,8 +73,9 @@ const STEPS: Step[] = [
   {
     target: 'share',
     title: 'Teilen',
-    text: 'Wenn du mit deinem Entwurf zufrieden bist, machst du ihn hiermit für andere sichtbar, während „Speichern“ ihn als Datei auf deinem Gerät ablegt und die Pfeile darüber einzelne Schritte zurücknehmen.',
-    mobile: 'Wenn du mit deinem Entwurf zufrieden bist, machst du ihn hiermit für andere sichtbar.',
+    text: 'Wenn du mit deinem Entwurf zufrieden bist, machst du ihn hiermit für andere sichtbar, während „Speichern“ ihn als Datei auf deinem Gerät ablegt und die Pfeile darüber einzelne Schritte zurücknehmen. Mit „Brief an die Politik“ darunter schickst du ihn außerdem als Brief, dem Karte und Kennzahlen beiliegen, an die zuständige Verwaltung.',
+    mobile:
+      'Wenn du mit deinem Entwurf zufrieden bist, machst du ihn hiermit für andere sichtbar und kannst ihn danach auch als Brief an die zuständige Verwaltung schicken.',
   },
   {
     target: 'discover',

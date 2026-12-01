@@ -269,7 +269,7 @@ function ShareSheet({ input, onClose }: { input: ShareInput; onClose: () => void
         role="dialog"
         aria-modal="true"
         aria-label="Entwurf teilen"
-        className={`w-full max-w-[640px] rounded-t-3xl border border-line bg-paper p-4 shadow-2xl transition-all duration-200 sm:rounded-2xl ${
+        className={`max-h-[100dvh] w-full max-w-[640px] overflow-y-auto rounded-t-3xl border border-line bg-paper p-4 shadow-2xl transition-all duration-200 sm:rounded-2xl ${
           shown ? 'translate-y-0' : 'translate-y-4'
         }`}
       >
@@ -290,10 +290,10 @@ function ShareSheet({ input, onClose }: { input: ShareInput; onClose: () => void
             which pushed the buttons below it off the screen — the last network
             in the row became unreachable. Tall formats now shrink to fit and
             centre themselves; wide ones still fill the width. */}
-        <div className="mt-3 grid max-h-[46vh] place-items-center overflow-hidden rounded-xl border border-line bg-subtle">
+        <div className="mt-3 grid max-h-[40vh] place-items-center overflow-hidden rounded-xl border border-line bg-subtle">
           <canvas
             ref={canvas}
-            className="block max-h-[46vh] w-full object-contain"
+            className="block max-h-[40vh] w-full object-contain"
             style={{ width: 'auto', maxWidth: '100%' }}
             aria-label="Vorschau des Teilen-Bildes"
           />
@@ -329,18 +329,27 @@ function ShareSheet({ input, onClose }: { input: ShareInput; onClose: () => void
           <button className="btn" onClick={copyLink}>
             Link kopieren
           </button>
-          {input.cityId && !input.versus && (
+        </div>
+
+        {input.cityId && !input.versus && (
+          <div className="mt-4 flex items-center gap-3 rounded-xl border border-line bg-subtle p-3">
+            <div className="min-w-0 flex-1">
+              <p className="text-[13px] font-medium">An die Politik schicken</p>
+              <p className="mt-0.5 text-[12px] leading-snug text-muted">
+                Als Brief an die zuständige Verwaltung, mit Karte, Kennzahlen und Linien als Anlage.
+              </p>
+            </div>
             <button
-              className="btn"
+              className="btn shrink-0"
               onClick={async () => {
                 const { openLetterDialog } = await import('./LetterDialog');
                 await openLetterDialog({ ...input, cityId: input.cityId! });
               }}
             >
-              Brief an die Politik
+              ✉️ Brief schreiben
             </button>
-          )}
-        </div>
+          </div>
+        )}
 
         <p className="mt-4 text-[12px] font-medium text-muted">Direkt posten</p>
         <div className="mt-1.5 grid grid-cols-4 gap-1.5 sm:grid-cols-8">

@@ -582,6 +582,7 @@ export default function EditorPage() {
     onSave: saveDraft,
     onLoad: loadDraft,
     onPublish: () => publishScenario(engineRef.current!, showToast),
+    onLetter: () => publishScenario(engineRef.current!, showToast, 'letter'),
   };
 
   // The tour points at controls inside the panels, so it opens the panel a
@@ -1123,7 +1124,11 @@ function DrawFeedback({ estimate, inline = false }: { estimate: DrawEstimate; in
   );
 }
 
-async function publishScenario(engine: WasmEngine, toast: (t: string, tone?: 'info' | 'warn') => void) {
+async function publishScenario(
+  engine: WasmEngine,
+  toast: (t: string, tone?: 'info' | 'warn') => void,
+  then: 'share' | 'letter' = 'share'
+) {
   // What is switched on before we ask anything, so the question can be specific
   // — and so it is not asked at all when there is nothing to decide.
   const draft = engine.toDocument(useUi.getState().scenarioTitle);
@@ -1138,7 +1143,9 @@ async function publishScenario(engine: WasmEngine, toast: (t: string, tone?: 'in
     intro:
       off > 0
         ? `Weil ${off === 1 ? 'eine Bestandslinie abgeschaltet ist' : `${off} Bestandslinien abgeschaltet sind`} und dein Entwurf mit dem vollständigen heutigen Netz verglichen wird, fällt der Nutzen negativ aus. Falls das nicht gewollt ist, brich ab und schalte den Bestand wieder ein.`
-        : 'Dein Netz bekommt eine eigene Seite, auf der andere es ansehen, bewerten und weiterbauen können.',
+        : then === 'letter'
+          ? 'Weil der Brief auf eine Seite verweist, auf der sich der Vorschlag nachprüfen lässt, wird dein Netz zuerst veröffentlicht; danach öffnet sich der Brief.'
+          : 'Dein Netz bekommt eine eigene Seite, auf der andere es ansehen, bewerten und weiterbauen können.',
     fields: [
       { name: 'title', label: 'Titel', value: useUi.getState().scenarioTitle },
       {
@@ -1187,14 +1194,12 @@ async function publishScenario(engine: WasmEngine, toast: (t: string, tone?: 'in
       token
     );
     toast('Veröffentlicht');
-    // The moment right after publishing is the moment someone wants to post
-    // it, so the picture and the links are offered straight away.
-    const { openShareSheet } = await import('@/components/ShareSheet');
-    await openShareSheet({
+    const city = useUi.getState().city;
+    const share = {
       title,
-      city: useUi.getState().city?.name ?? 'Hamburg',
-      cityId: useUi.getState().city?.id,
-      dataSource: useUi.getState().city?.statistics?.label,
+      city: city?.name ?? 'Hamburg',
+      cityId: city?.id,
+      dataSource: city?.statistics?.label,
       url: `${window.location.origin}/szenario/${slug}`,
       summary: description || undefined,
       render: engine.renderState(),
@@ -1206,7 +1211,16 @@ async function publishScenario(engine: WasmEngine, toast: (t: string, tone?: 'in
         bcr: result.headline.benefitCostRatio,
         openingYear: result.headline.openingYear ?? null,
       },
-    });
+    };
+    if (then === 'letter') {
+      const { openLetterDialog } = await import('@/components/LetterDialog');
+      await openLetterDialog({ ...share, cityId: share.cityId ?? 'hamburg' });
+      return;
+    }
+    // The moment right after publishing is the moment someone wants to post
+    // it, so the picture and the links are offered straight away.
+    const { openShareSheet } = await import('@/components/ShareSheet');
+    await openShareSheet(share);
   } catch (e) {
     toast(`Das Veröffentlichen ist fehlgeschlagen: ${(e as Error).message}`, 'warn');
   }

@@ -24,6 +24,7 @@ export function DraftActions({
   onSave,
   onLoad,
   onPublish,
+  onLetter,
   layout = 'panel',
 }: {
   onUndo: () => void;
@@ -36,6 +37,8 @@ export function DraftActions({
   onSave: () => void;
   onLoad: (json: string) => void;
   onPublish: () => void;
+  /** Publish, then write the plan up as a letter; left out where there is no room. */
+  onLetter?: () => void;
   layout?: 'panel' | 'bar' | 'map';
 }) {
   const file = useRef<HTMLInputElement>(null);
@@ -96,6 +99,15 @@ export function DraftActions({
         />
         {share}
       </div>
+      {onLetter && (
+        <button
+          className="btn w-full"
+          onClick={onLetter}
+          title="Den Entwurf veröffentlichen und als Brief mit Karte und Kennzahlen an die zuständige Verwaltung schicken"
+        >
+          ✉️ Brief an die Politik
+        </button>
+      )}
     </div>
   );
 }
