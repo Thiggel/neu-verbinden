@@ -24,6 +24,8 @@ export interface ShareInput {
   versus?: { title: string; stats: CardStats; render: RenderState };
   author?: string | null;
   city: string;
+  /** Offers the letter to the authority when set; a comparison has no single plan to send. */
+  cityId?: string;
   /** Where the population figures came from, for the footnote. */
   dataSource?: string;
   url: string;
@@ -327,6 +329,17 @@ function ShareSheet({ input, onClose }: { input: ShareInput; onClose: () => void
           <button className="btn" onClick={copyLink}>
             Link kopieren
           </button>
+          {input.cityId && !input.versus && (
+            <button
+              className="btn"
+              onClick={async () => {
+                const { openLetterDialog } = await import('./LetterDialog');
+                await openLetterDialog({ ...input, cityId: input.cityId! });
+              }}
+            >
+              Brief an die Politik
+            </button>
+          )}
         </div>
 
         <p className="mt-4 text-[12px] font-medium text-muted">Direkt posten</p>

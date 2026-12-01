@@ -1193,6 +1193,7 @@ async function publishScenario(engine: WasmEngine, toast: (t: string, tone?: 'in
     await openShareSheet({
       title,
       city: useUi.getState().city?.name ?? 'Hamburg',
+      cityId: useUi.getState().city?.id,
       dataSource: useUi.getState().city?.statistics?.label,
       url: `${window.location.origin}/szenario/${slug}`,
       summary: description || undefined,

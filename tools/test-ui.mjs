@@ -21,6 +21,8 @@ const { existingSwitchedOff, ownWorkOnly, scopeOf } = await import(src('lib/publ
 const { transitSources } = await import(src('lib/basemap.ts'));
 const { impressumIsComplete } = await import(src('lib/impressum.ts'));
 const { planBounds } = await import(src('lib/plan-bounds.ts'));
+const { encode, textWidth, wrap } = await import(src('lib/pdf.ts'));
+const { letterPdf, letterLines, defaultBody, townOf, RECIPIENTS } = await import(src('lib/letter.ts'));
 
 let passed = 0;
 let failed = 0;
@@ -65,6 +67,9 @@ async function checkAsync(name, fn) {
 const assert = (cond, msg) => {
   if (!cond) throw new Error(msg);
 };
+assert.equal = (a, b, msg) => assert(a === b, `${msg ?? 'ungleich'}: ${a} ≠ ${b}`);
+assert.deepEqual = (a, b, msg) =>
+  assert(JSON.stringify(a) === JSON.stringify(b), `${msg ?? 'ungleich'}: ${JSON.stringify(a)} ≠ ${JSON.stringify(b)}`);
 
 // ------------------------------------------------------- animated figures --
 
@@ -567,6 +572,58 @@ check('die Datenlizenzen werden genannt', () => {
     assert(page.includes(needle), `${needle} fehlt bei den Lizenzen`);
   }
   assert(/kein amtliches Angebot/i.test(page), 'der Hinweis auf die fehlende Amtlichkeit fehlt');
+});
+
+// The letter is a PDF written by hand, so the checks look at the bytes a
+// reader relies on: the header, a cross-reference table whose offsets point at
+// the objects, and text that wraps within the margins.
+check('der Brief umbricht innerhalb der Ränder', () => {
+  const lines = wrap('Ein Satz, der über die Breite einer Zeile hinausgeht, weil er sehr lang ist und nicht aufhört.', 60, 11);
+  assert(lines.length > 1, 'nicht umbrochen');
+  for (const l of lines) assert(textWidth(l, 11) <= 60.01, `zu breit: ${l}`);
+  assert.deepEqual(wrap('a\n\nb', 100, 11), ['a', '', 'b']);
+  assert(textWidth('W', 11, true) > textWidth('i', 11), 'Breiten fehlen');
+  assert.deepEqual(encode('ä€–'), [0xe4, 0x80, 0x96]);
+});
+
+check('der Brief ist ein gültiges PDF mit Anlage', () => {
+  const figures = { newKm: 12.3, newStations: 7, investmentEur: 2.2e9, benefitEur: 1.5e8, bcr: 1.3, openingYear: 2040 };
+  const url = 'https://www.neu-verbinden.de/szenario/x';
+  const bytes = letterPdf({
+    sender: { name: 'A B', street: 'Weg 1', place: '20095 Hamburg', email: '' },
+    recipient: RECIPIENTS.hamburg.address, place: townOf('20095 Hamburg'), date: new Date(2026, 11, 1),
+    subject: 'Betreff', body: defaultBody({ title: 'T', city: 'Hamburg', url, figures }),
+    title: 'T', city: 'Hamburg', url, figures,
+    lines: [{ label: 'U5', name: 'Ost', mode: 'U-Bahn', lengthKm: 5, stations: ['A', 'B'] }],
+  });
+  const text = new TextDecoder('latin1').decode(bytes);
+  assert(text.startsWith('%PDF-'), 'kein PDF-Kopf');
+  assert(text.trimEnd().endsWith('%%EOF'), 'kein Dateiende');
+  const start = Number(/startxref\s+(\d+)/.exec(text)[1]);
+  assert(text.slice(start, start + 4) === 'xref', 'startxref zeigt ins Leere');
+  const offsets = [...text.slice(start).matchAll(/^(\d{10}) 00000 n/gm)].map((m) => Number(m[1]));
+  offsets.forEach((o, i) => assert(text.slice(o).startsWith(`${i + 1} 0 obj`), `Objekt ${i + 1} falsch verwiesen`));
+  assert.equal((text.match(/\/Type \/Page\b/g) ?? []).length, 2, 'Brief und Anlage erwartet');
+  assert(text.includes('/URI (https://www.neu-verbinden.de/szenario/x)'), 'der Link ist nicht anklickbar');
+  assert.equal(townOf('10179 Berlin'), 'Berlin');
+});
+
+check('die Anlage nennt nur, was gebaut werden müsste', () => {
+  const seg = (status) => ({ status });
+  const render = {
+    stations: [
+      { id: 1, name: 'Alt', kind: 'station' }, { id: 2, name: 'Neu', kind: 'station' },
+      { id: 3, name: '', kind: 'junction' }, { id: 4, name: 'Durch', kind: 'station' },
+    ],
+    lines: [
+      { label: 'U1', name: 'Bestand', mode: 'metro', included: true, lengthKm: 1, stations: [1], skips: [], segments: [seg('in_service')] },
+      { label: 'RE', name: 'Neu', mode: 'regional', included: true, lengthKm: 2, stations: [1, 3, 4, 2], skips: [4], segments: [seg('proposed')] },
+      { label: 'X', name: 'Aus', mode: 'metro', included: false, lengthKm: 2, stations: [2], skips: [], segments: [seg('proposed')] },
+    ],
+  };
+  const out = letterLines(render);
+  assert.equal(out.length, 1);
+  assert.deepEqual(out[0].stations, ['Alt', 'Neu']);
 });
 
 console.log(results.join('\n'));

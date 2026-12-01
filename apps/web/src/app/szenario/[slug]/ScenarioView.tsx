@@ -180,6 +180,7 @@ export function ScenarioView({ slug }: { slug: string }) {
                       title: data.title,
                       author: data.author_name ?? data.author,
                       city: city.name,
+                      cityId: city.id,
                       dataSource: city.statistics?.label,
                       url: window.location.href,
                       summary: data.description || undefined,
