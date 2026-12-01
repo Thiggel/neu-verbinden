@@ -66,6 +66,8 @@ interface WasmEngine {
     coarsePointer: boolean
   ): SnapResult;
   previewStations(points: [number, number][], mode: string): StationPreview[];
+  /** Residents and jobs per raster cell: `[west, south, east, north, residents, jobs]`. */
+  densityGrid(): { cellM: number; cells: [number, number, number, number, number, number][] }[];
   previewLine(points: [number, number][], mode: string): import('./controller').DrawEstimate;
   apply(command: unknown): Diff;
   undo(): Diff | null;

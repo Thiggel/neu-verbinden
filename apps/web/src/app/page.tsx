@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { Map as MlMap } from 'maplibre-gl';
+import { DensitySwitch } from '@/components/DensitySwitch';
 import { MapCanvas } from '@/components/MapCanvas';
 import { Analysis } from '@/components/editor/Analysis';
 import { Layers } from '@/components/editor/Layers';
@@ -755,6 +756,7 @@ export default function EditorPage() {
             city={ui.city}
             tool={ui.tool}
             schematic={ui.schematic}
+            density={ui.density}
             highlightLine={hoverLine ?? (sel?.kind === 'line' ? sel.id : null)}
             bright={bright}
             // The note on a wide screen is about 240 pixels tall and covered
@@ -864,6 +866,13 @@ export default function EditorPage() {
             </button>
           )}
 
+          {/* Where people live and work, under the network. */}
+          {isDesktop && (
+            <div className="absolute bottom-4 left-3 z-10">
+              <DensitySwitch value={ui.density} onChange={(density) => useUi.setState({ density })} cityId={ui.city?.id} />
+            </div>
+          )}
+
           <MapHint desktop={isDesktop} hidden={tour || drawing > 0 || ui.tool !== 'select'} onTour={startTour} />
 
           {/* Mobile / tablet floating controls (plan §21). */}
@@ -927,6 +936,14 @@ export default function EditorPage() {
                     <button className="btn" onClick={() => setSidebar('analysis')}>
                       Schließen
                     </button>
+                  </div>
+                  <div className="border-b border-line px-3 py-2">
+                    <DensitySwitch
+                      value={ui.density}
+                      onChange={(density) => useUi.setState({ density })}
+                      cityId={ui.city?.id}
+                      compact
+                    />
                   </div>
                   <Layers
                     lines={ui.render?.lines ?? []}

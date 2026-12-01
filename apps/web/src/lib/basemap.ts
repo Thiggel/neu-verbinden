@@ -375,6 +375,8 @@ export function buildStyle(
       'town-lines': { type: 'geojson', data: s.townLines },
       // Filled in on demand — see `useCloseUpStreets`.
       'streets': { type: 'geojson', data: placeholder() },
+      // Residents or jobs per cell, filled in on demand — see `showDensity`.
+      density: { type: 'geojson', data: placeholder() },
       'region-lines': { type: 'geojson', data: s.regionLines },
       'transit-lines': { type: 'geojson', data: transit.lines },
       'transit-stations': { type: 'geojson', data: transit.stations },
@@ -494,6 +496,14 @@ export function buildStyle(
         type: 'fill',
         source: 'green',
         paint: { 'fill-color': palette.green, 'fill-opacity': 0.9 },
+      },
+      {
+        id: 'density',
+        type: 'fill',
+        source: 'density',
+        filter: ['!', ['has', 'placeholder']],
+        layout: { visibility: 'none' },
+        paint: { 'fill-color': 'rgba(0,0,0,0)', 'fill-opacity': 0.72, 'fill-antialias': false },
       },
       {
         id: 'water',

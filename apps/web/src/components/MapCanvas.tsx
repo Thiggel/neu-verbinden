@@ -11,6 +11,7 @@ import type { BaseMap, Diff, RenderState, SnapResult } from '@/lib/types';
 import { LabelOverlay } from './LabelOverlay';
 import { PlanCallouts, type Callout } from './PlanCallouts';
 import { closeUpStreets } from '@/lib/close-up-streets';
+import { showDensity, type DensityKind } from '@/lib/density';
 
 interface Props {
   engine: WasmEngine;
@@ -55,6 +56,8 @@ interface Props {
   /** Planned projects to name on the map, with what each is worth alone. */
   callouts?: Callout[] | null;
   onCallout?: (id: number) => void;
+  /** Residents or jobs shaded under the network, or nothing. */
+  density?: DensityKind;
 }
 
 /** Fallback frame, used only until the city's own centre is known. */
@@ -108,6 +111,7 @@ export function MapCanvas({
   bright = null,
   topInset = 0,
   callouts = null,
+  density = 'none',
   onCallout,
 }: Props) {
   const container = useRef<HTMLDivElement>(null);
@@ -239,6 +243,11 @@ export function MapCanvas({
     if (!map || !city?.files?.streets) return;
     return closeUpStreets(map, `/data/${city.files.streets}`, city.id);
   }, [map, city]);
+
+  useEffect(() => {
+    if (!map) return;
+    return showDensity(map, engine, density);
+  }, [map, engine, density]);
 
   // The latest props, for the deferred restyle below: it may run a moment after
   // the effect that scheduled it, and it must build the style from what is

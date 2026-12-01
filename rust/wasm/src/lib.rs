@@ -870,6 +870,47 @@ impl Engine {
         to_js(&self.editor.city.provenance)
     }
 
+    /// The population and workplace rasters as map squares, for the density
+    /// layers. Each cell is `[west, south, east, north, residents, jobs]`,
+    /// and empty cells are left out; the coarse regional raster follows the
+    /// city's, whose cells it has already zeroed.
+    #[wasm_bindgen(js_name = densityGrid)]
+    pub fn density_grid(&self) -> Result<JsValue, JsValue> {
+        #[derive(Serialize)]
+        #[serde(rename_all = "camelCase")]
+        struct Layer {
+            cell_m: f64,
+            cells: Vec<[f64; 6]>,
+        }
+        fn cells(g: &hh_core::city::DemographicGrid) -> Layer {
+            let mut out = Vec::new();
+            for row in 0..g.rows {
+                for col in 0..g.cols {
+                    let i = g.index(col, row);
+                    let (p, j) = (g.population[i] as f64, g.jobs[i] as f64);
+                    if p < 1.0 && j < 1.0 {
+                        continue;
+                    }
+                    let x = g.origin_x + col as f64 * g.cell_m;
+                    let y = g.origin_y + row as f64 * g.cell_m;
+                    let sw = Point::new(x, y).to_latlon();
+                    let ne = Point::new(x + g.cell_m, y + g.cell_m).to_latlon();
+                    out.push([sw.lon, sw.lat, ne.lon, ne.lat, p.round(), j.round()]);
+                }
+            }
+            Layer {
+                cell_m: g.cell_m,
+                cells: out,
+            }
+        }
+        let city = &self.editor.city;
+        let mut layers = vec![cells(&city.grid)];
+        if let Some(region) = &city.region_grid {
+            layers.push(cells(region));
+        }
+        to_js(&layers)
+    }
+
     /// Compare the current scenario with a saved one (plan §44).
     #[wasm_bindgen(js_name = compareWith)]
     pub fn compare_with(&self, json: &str) -> Result<JsValue, JsValue> {

@@ -68,6 +68,8 @@ export interface UiState {
   history: { done: string[]; undone: string[] };
   reducedMotion: boolean;
   schematic: boolean;
+  /** Which density layer is shaded under the network. */
+  density: import('./density').DensityKind;
   hint: string | null;
   /**
    * Existing lines the visitor brought forward. The existing network is always
@@ -115,6 +117,7 @@ export const useUi = create<UiState>((set) => ({
   history: { done: [], undone: [] },
   reducedMotion: false,
   schematic: false,
+  density: 'none',
   hint: null,
   brightLines: [],
 
