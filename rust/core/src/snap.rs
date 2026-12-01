@@ -136,6 +136,11 @@ pub fn snap(
         if n.kind == NodeKind::Waypoint {
             continue;
         }
+        // A regional train cannot call at a U-Bahn or tram stop, and snapping
+        // to one would pull the line off the railway into a tunnel.
+        if mode == Mode::Regional && !network.on_heavy_rail(n.id) {
+            continue;
+        }
         let p = n.geo.to_metric();
         let d = constrained.distance_to(&p);
         if d <= radius(params.snap_node_px) {
@@ -156,6 +161,9 @@ pub fn snap(
     //    track instead of lines that merely cross visually (plan §17).
     if best.is_none() {
         for e in network.edges.values() {
+            if mode == Mode::Regional && !matches!(e.mode, Mode::Sbahn | Mode::Regional) {
+                continue;
+            }
             let pts: Vec<Point> = e.geo.iter().map(|g| g.to_metric()).collect();
             if let Some(pr) = project_on_polyline(constrained, &pts) {
                 if pr.distance <= radius(params.snap_edge_px) {
@@ -480,6 +488,25 @@ mod tests {
             other => panic!("expected a node, got {other:?}"),
         }
         assert!(r.offset_m < 60.0);
+    }
+
+    #[test]
+    fn a_regional_line_ignores_u_bahn_stations_and_track() {
+        let net = demo_network();
+        let city = demo_city();
+        let params = GeometryParams::default();
+        let u = net.nodes.values().find(|n| n.name == "Halt 0").unwrap();
+        let near = u.geo.to_metric().add(&Point::new(40.0, 30.0));
+        let r = snap(near, None, Mode::Regional, &net, &city, &params, 3.0, false);
+        assert!(
+            !matches!(r.target, SnapTarget::Node { .. } | SnapTarget::Edge { .. }),
+            "ein Regionalzug hält nicht an der U-Bahn: {:?}",
+            r.target
+        );
+        let s = net.nodes.values().find(|n| n.name == "Nord 0").unwrap();
+        let near = s.geo.to_metric().add(&Point::new(40.0, 30.0));
+        let r = snap(near, None, Mode::Regional, &net, &city, &params, 3.0, false);
+        assert!(matches!(r.target, SnapTarget::Node { id, .. } if id == s.id));
     }
 
     #[test]

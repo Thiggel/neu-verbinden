@@ -628,6 +628,11 @@ pub struct FeasibilityParams {
     /// How close an alignment has to run to existing track to count as using
     /// that corridor, metres.
     pub rail_corridor_radius_m: f64,
+    /// The same for a regional line, metres. A regional train cannot leave the
+    /// railway, so a line drawn by hand near the track is read as meaning the
+    /// track; 300 m covers a line drawn at city scale, where a pixel is
+    /// already several dozen metres. A modelling assumption, not a source.
+    pub regional_track_tolerance_m: f64,
     /// Chord length over which curvature is measured, metres. Long enough that
     /// vertex noise cancels, short enough to catch a real dog-leg.
     pub curve_chord_m: f64,
@@ -635,6 +640,16 @@ pub struct FeasibilityParams {
     pub major_water_crossing_m: f64,
     /// Segment length below which a segment is considered degenerate.
     pub min_segment_length_m: f64,
+    /// Trains per hour and direction that a double track carries, or zero
+    /// where the model does not check it.
+    ///
+    /// S-Bahn: 30, the figure the Munich trunk line runs with continuous
+    /// train control (MVV, „2. S-Bahn-Tunnel“, 2009). Regional: 8, the usual
+    /// capacity of a double-track main line in mixed traffic (TU
+    /// Braunschweig, EI 1/2025, pp. 34–38, which gives 7 to 8). The track
+    /// carries long-distance and freight trains that the model does not see,
+    /// so what is left for new regional trains is smaller still.
+    pub trains_per_hour_limit: ModeValues,
 }
 
 impl Default for FeasibilityParams {
@@ -656,9 +671,16 @@ impl Default for FeasibilityParams {
             surface_density_limit: 0.55,
             surface_density_blocking: 0.72,
             rail_corridor_radius_m: 70.0,
+            regional_track_tolerance_m: 300.0,
             curve_chord_m: 55.0,
             major_water_crossing_m: 250.0,
             min_segment_length_m: 40.0,
+            trains_per_hour_limit: ModeValues {
+                ubahn: 0.0,
+                sbahn: 30.0,
+                tram: 0.0,
+                regional: 8.0,
+            },
         }
     }
 }
@@ -919,6 +941,18 @@ pub struct OperationsParams {
     pub capacity_per_car: ModeValues,
     /// Dwell time per station, seconds.
     pub dwell_seconds: ModeValues,
+    /// Seconds a train loses braking into a station and accelerating away,
+    /// on top of the dwell, which a train that runs through saves.
+    ///
+    /// From the kinematics of a stop, v/2 · (1/a + 1/b): at 140 km/h, a mean
+    /// acceleration of 0.5 m/s² and a deceleration of 1.0 m/s² this is about
+    /// 58 s. The acceleration follows the measured ET 420, which reaches
+    /// about 1 m/s² up to 63 km/h and 0.3 to 0.4 m/s² near 120 km/h (TU
+    /// Darmstadt, „Ermittlung von wirtschaftlich und betrieblich optimalen
+    /// Fahrzeugkonzepten für den Einsatz im Regionalverkehr“); the high
+    /// deceleration keeps the saving on the cautious side. Only regional
+    /// lines may pass stations, so the other modes stay at zero.
+    pub pass_through_saving_s: ModeValues,
 }
 
 impl Default for OperationsParams {
@@ -969,6 +1003,12 @@ impl Default for OperationsParams {
                 sbahn: 30.0,
                 tram: 20.0,
                 regional: 45.0,
+            },
+            pass_through_saving_s: ModeValues {
+                ubahn: 0.0,
+                sbahn: 0.0,
+                tram: 0.0,
+                regional: 58.0,
             },
         }
     }

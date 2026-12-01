@@ -286,6 +286,7 @@ pub fn build(root: &str, city: &CityData) -> R<(Network, Vec<ScenarioTemplate>)>
                 construction_started_year: None,
                 official_cost_eur: None,
                 external_id: Some(l.id.clone()),
+                skips: Vec::new(),
             },
         );
     }
@@ -690,6 +691,7 @@ pub fn build(root: &str, city: &CityData) -> R<(Network, Vec<ScenarioTemplate>)>
                 construction_started_year: p.construction_start_year,
                 official_cost_eur: p.official_cost_eur,
                 external_id: Some(p.id.clone()),
+                skips: Vec::new(),
             },
         );
         if src == Source::Planned {

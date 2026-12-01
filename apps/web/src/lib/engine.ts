@@ -335,6 +335,9 @@ export const cmd = {
   regenerateStations(line: number) {
     return { type: 'regenerateStations', line };
   },
+  setLineStop(line: number, node: number, stops: boolean) {
+    return { type: 'setLineStop', line, node, stops };
+  },
 };
 
 /**

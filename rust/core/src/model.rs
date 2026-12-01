@@ -75,11 +75,10 @@ impl Mode {
 
     /// Whether track built for `self` can carry a service of `other`.
     pub fn compatible_with(&self, other: Mode) -> bool {
+        // S-Bahn track in Hamburg is fed by a third rail and in Berlin runs a
+        // dense timetable of its own, so a regional train sharing it would
+        // only crawl behind the stopping trains and gain nothing by its speed.
         self == &other
-            || matches!(
-                (self, other),
-                (Mode::Sbahn, Mode::Regional) | (Mode::Regional, Mode::Sbahn)
-            )
     }
 }
 
@@ -443,6 +442,13 @@ pub struct Line {
     pub official_cost_eur: Option<f64>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub external_id: Option<String>,
+    /// Stations the line passes through without stopping.
+    ///
+    /// A regional express earns its speed by serving only the larger stations;
+    /// without this list every train stopped everywhere, so a fast line drawn
+    /// over a run of stations was no faster than the S-Bahn beside it.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub skips: Vec<NodeId>,
 }
 
 /// The whole network graph.
@@ -491,6 +497,14 @@ impl Network {
             }
         }
         out
+    }
+
+    /// Whether a main-line train could call at a node: one of its tracks is
+    /// heavy rail. A regional train cannot stop at a U-Bahn or tram station.
+    pub fn on_heavy_rail(&self, node: NodeId) -> bool {
+        self.edges.values().any(|e| {
+            (e.from == node || e.to == node) && matches!(e.mode, Mode::Sbahn | Mode::Regional)
+        })
     }
 
     /// All edges touching a node.
@@ -1090,7 +1104,7 @@ mod tests {
 
     #[test]
     fn mode_compatibility() {
-        assert!(Mode::Sbahn.compatible_with(Mode::Regional));
+        assert!(!Mode::Sbahn.compatible_with(Mode::Regional));
         assert!(!Mode::Ubahn.compatible_with(Mode::Tram));
         assert!(Mode::Tram.compatible_with(Mode::Tram));
     }

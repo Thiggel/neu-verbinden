@@ -153,6 +153,9 @@ pub fn candidates(
         if n.kind != NodeKind::Station {
             continue;
         }
+        if mode == Mode::Regional && !network.on_heavy_rail(n.id) {
+            continue;
+        }
         let p = n.geo.to_metric();
         if let Some(pr) = crate::geo::project_on_polyline(p, line) {
             if pr.distance <= sp.interchange_offer_radius_m {

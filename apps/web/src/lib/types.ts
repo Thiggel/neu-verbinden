@@ -28,6 +28,8 @@ export interface LineGeometry {
   schematic: [number, number][];
   lengthKm: number;
   stations: number[];
+  /** Inner stations a regional express passes without stopping. */
+  skips: number[];
   note: string;
   officialOpeningYear: number | null;
   officialCostEur: number | null;
@@ -414,6 +416,8 @@ export interface LineDetail {
   note: string;
   lengthKm: number;
   stations: [number, string, boolean][];
+  /** Stations the line passes without stopping. */
+  skips: number[];
   /** Kilometres per construction type, most first. */
   construction: [string, number][];
   headwayPeakMin: number;

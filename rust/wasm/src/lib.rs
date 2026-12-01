@@ -66,6 +66,8 @@ struct LineGeometry {
     schematic: Vec<[f64; 2]>,
     length_km: f64,
     stations: Vec<u32>,
+    /// Inner stations a regional express passes without stopping.
+    skips: Vec<u32>,
     note: String,
     official_opening_year: Option<i32>,
     official_cost_eur: Option<f64>,
@@ -184,6 +186,7 @@ fn build_render_state(net: &Network) -> RenderState {
             schematic,
             length_km: net.line_length_m(l.id) / 1000.0,
             stations: nodes.iter().map(|n| n.0).collect(),
+            skips: l.skips.iter().map(|n| n.0).collect(),
             note: l.note.clone(),
             official_opening_year: l.official_opening_year,
             official_cost_eur: l.official_cost_eur,
@@ -674,6 +677,8 @@ impl Engine {
             note: String,
             length_km: f64,
             stations: Vec<(u32, String, bool)>,
+            /// Stations the line passes without stopping.
+            skips: Vec<u32>,
             /// How the line is built, by kilometres per construction type.
             /// The engine chooses this per section, so a single label would
             /// be a lie on any line that leaves the city centre.
@@ -705,6 +710,7 @@ impl Engine {
                     )
                 })
                 .collect(),
+            skips: l.skips.iter().map(|n| n.0).collect(),
             construction: {
                 let mut by_kind: std::collections::BTreeMap<String, f64> = Default::default();
                 for e in l.edges.iter().filter_map(|e| net.edges.get(e)) {

@@ -53,7 +53,7 @@ export const MODE_COLOR: Record<Mode, string> = {
   ubahn: '#2563EB',
   sbahn: '#16A34A',
   tram: '#DB2777',
-  regional: '#64748B',
+  regional: '#475569',
 };
 
 export class EditorController {

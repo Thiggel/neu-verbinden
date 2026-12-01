@@ -128,6 +128,9 @@ export function transitSources(
   const shown = new Set<number>();
   /** Stations on a line drawn at full strength. */
   const lit = new Set<number>();
+  /** Stations some line stops at, and those a regional line only passes. */
+  const served = new Set<number>();
+  const passed = new Set<number>();
   // A line somebody extended is drawn whole, even in the focused view.
   //
   // An extension on its own is a piece of track starting nowhere: the U4 goes
@@ -169,6 +172,8 @@ export function transitSources(
         geometry: { type: 'LineString', coordinates: coords },
       });
     }
+    const passes = new Set(l.skips ?? []);
+    for (const id of l.stations) (passes.has(id) ? passed : served).add(id);
     if (drew) for (const id of l.stations) shown.add(id);
     if (drew && fade === 1) for (const id of l.stations) lit.add(id);
   }
@@ -191,7 +196,12 @@ export function transitSources(
         name: st.name,
         color: st.colors[0] ?? '#334155',
         interchange: st.interchange ? 1 : 0,
-        opacity: (st.status === 'in_service' ? 1 : 0.9) * (bright && !lit.has(st.id) ? FAINT : 1),
+        // A station every line here passes without stopping is drawn faint,
+        // since nobody can board there.
+        opacity:
+          (st.status === 'in_service' ? 1 : 0.9) *
+          (bright && !lit.has(st.id) ? FAINT : 1) *
+          (passed.has(st.id) && !served.has(st.id) ? 0.35 : 1),
       },
       geometry: { type: 'Point', coordinates: [st.lon, st.lat] },
     });
@@ -769,6 +779,9 @@ export function lineWeight(mode: string): number {
   switch (mode) {
     case 'ubahn':
       return 1.0;
+    // A regional line crosses the whole map, so it has to read at city scale.
+    case 'regional':
+      return 1.05;
     case 'sbahn':
       return 0.95;
     case 'tram':

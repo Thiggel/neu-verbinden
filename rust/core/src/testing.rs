@@ -91,6 +91,7 @@ fn line(net: &mut Network, label: &str, mode: Mode, edges: Vec<EdgeId>, source: 
             construction_started_year: None,
             official_cost_eur: None,
             external_id: None,
+            skips: Vec::new(),
         },
     );
     id

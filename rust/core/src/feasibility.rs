@@ -6,7 +6,7 @@
 use crate::fmt::de;
 use crate::city::CityData;
 use crate::geo::{polyline_length, Point};
-use crate::model::{BuildStatus, EdgeId, Infrastructure, Mode, Network, NodeId};
+use crate::model::{BuildStatus, EdgeId, Infrastructure, Mode, Network, NodeId, Source};
 use crate::params::Params;
 use serde::{Deserialize, Serialize};
 
@@ -407,6 +407,73 @@ pub fn calculate(net: &Network, city: &CityData, params: &Params) -> Feasibility
         }
     }
 
+    // Too many trains on one track. Today's network is left alone, since it
+    // runs as it does; the check is for what a scenario adds to it.
+    for e in net.edges.values() {
+        let limit = f.trains_per_hour_limit.get(e.mode) * f64::from(e.tracks.max(1)) / 2.0;
+        if limit <= 0.0 {
+            continue;
+        }
+        let on: Vec<&crate::model::Line> = net
+            .lines_on_edge(e.id)
+            .iter()
+            .filter_map(|id| net.lines.get(id))
+            .filter(|l| l.included || l.source == Source::Existing)
+            .collect();
+        if !on.iter().any(|l| l.source != Source::Existing) {
+            continue;
+        }
+        let trains: f64 = on
+            .iter()
+            .filter(|l| l.service.headway_peak_min > 0.0)
+            .map(|l| 60.0 / l.service.headway_peak_min)
+            .sum();
+        if trains > limit + 1e-9 {
+            let labels: Vec<&str> = on.iter().map(|l| l.label.as_str()).collect();
+            findings.push(Finding {
+                severity: Severity::Warning,
+                title: format!("Gleis überlastet: {}", labels.join(", ")),
+                detail: format!(
+                    "Auf diesem Abschnitt fahren in der Spitze {:.0} Züge je Stunde und Richtung, während {} Gleise etwa {:.0} tragen{}.",
+                    trains,
+                    e.tracks.max(1),
+                    limit,
+                    if e.mode == Mode::Regional {
+                        ", wobei Fern- und Güterzüge, die das Modell nicht kennt, noch hinzukommen"
+                    } else {
+                        ""
+                    }
+                ),
+                edge: Some(e.id),
+                node: None,
+            });
+            score += 0.1;
+        }
+    }
+    // A drawn regional line on existing main-line track shares it with long-distance,
+    // regional and freight trains that the datasets do not contain, so the check
+    // above sees an empty track. The note says that the slot is not checked.
+    for l in net.lines.values().filter(|l| {
+        l.included && l.mode == Mode::Regional && l.source != Source::Existing
+    }) {
+        let on_rail = l.edges.iter().any(|id| {
+            net.edges
+                .get(id)
+                .is_some_and(|e| e.infrastructure == Infrastructure::ExistingRail)
+        });
+        if on_rail {
+            findings.push(Finding {
+                severity: Severity::Info,
+                title: format!("{}: Trassen auf bestehenden Gleisen nicht geprüft", l.label),
+                detail: "Da Fern-, Regional- und Güterzüge, die bereits auf diesen Gleisen fahren, \
+                         im Modell fehlen, bleibt offen, ob im gewählten Takt Trassen frei sind."
+                    .into(),
+                edge: None,
+                node: None,
+            });
+        }
+    }
+
     findings.sort_by(|a, b| b.severity.cmp(&a.severity));
     findings.truncate(40);
 
@@ -504,6 +571,42 @@ pub fn calculate(net: &Network, city: &CityData, params: &Params) -> Feasibility
 
 #[cfg(test)]
 mod tests {
+
+    /// A planned line sent every two minutes over the trunk of an existing
+    /// S-Bahn line puts more trains on its two tracks than they carry, and the
+    /// existing line on its own raises nothing.
+    #[test]
+    fn too_many_trains_on_one_track_are_flagged() {
+        use crate::model::{LineId, Source};
+        let city = crate::testing::demo_city();
+        let params = Params::default();
+        let mut net = crate::testing::demo_network();
+        let overloaded = |net: &crate::model::Network| {
+            calculate(net, &city, &params)
+                .findings
+                .iter()
+                .any(|f| f.title.starts_with("Gleis überlastet"))
+        };
+        assert!(!overloaded(&net), "today's network alone is flagged");
+
+        let mut extra = net.lines.values().find(|l| l.label == "S1").unwrap().clone();
+        extra.id = LineId(net.fresh_id());
+        extra.label = "S9".into();
+        extra.source = Source::Planned;
+        extra.service.headway_peak_min = 2.0;
+        net.lines.insert(extra.id, extra);
+        assert!(overloaded(&net), "thirty more trains an hour went unnoticed");
+    }
+
+    /// The datasets hold no main-line traffic, so a regional line on existing
+    /// track says that its slots are not checked.
+    #[test]
+    fn a_regional_line_on_existing_track_says_its_slots_are_unchecked() {
+        use crate::model::Mode;
+        let net = crate::testing::demo_new_line(Mode::Regional, Infrastructure::ExistingRail, 8.0);
+        let r = calculate(&net, &crate::testing::demo_city(), &Params::default());
+        assert!(r.findings.iter().any(|f| f.title.contains("Trassen")));
+    }
     /// Outside the datasets the model must say so, not say "unauffällig".
     ///
     /// A line drawn out into the North Sea came back structurally unremarkable

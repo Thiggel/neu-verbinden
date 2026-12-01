@@ -484,6 +484,7 @@ export default function EditorPage() {
           bright={bright.has(d.id)}
           onFocusStation={focusStation}
           onSetColor={(color) => controllerRef.current?.run(cmd.setLineStyle(d.id, { color }))}
+          onSetStop={(node, stops) => controllerRef.current?.run(cmd.setLineStop(d.id, node, stops))}
         />
       );
     }

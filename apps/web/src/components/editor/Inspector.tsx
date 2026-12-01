@@ -92,6 +92,7 @@ export function LineInspector({
   onToggle,
   onFocusStation,
   onSetColor,
+  onSetStop,
   bright,
 }: {
   detail: LineDetail;
@@ -105,7 +106,11 @@ export function LineInspector({
   onToggle: (included: boolean) => void;
   onFocusStation: (id: number) => void;
   onSetColor: (color: string) => void;
+  /** Lets a regional line stop at or pass an inner station. */
+  onSetStop?: (node: number, stops: boolean) => void;
 }) {
+  const skips = new Set(detail.skips ?? []);
+  const canSkip = detail.mode === 'regional' && !!onSetStop;
   return (
     <div className="space-y-3 p-3">
       <header>
@@ -122,7 +127,7 @@ export function LineInspector({
         </div>
         <h2 className="mt-1.5 text-[18px] font-semibold leading-tight">{detail.name}</h2>
         <p className="text-[12px] text-muted">
-          {km(detail.lengthKm)} · {detail.stations.length} Stationen · Takt {detail.headwayPeakMin} min
+          {km(detail.lengthKm)} · {detail.stations.length} Stationen{skips.size > 0 ? `, davon ${skips.size} ohne Halt` : ''} · Takt {detail.headwayPeakMin} min
         </p>
         {detail.note && <p className="mt-1.5 text-[12px] leading-snug text-muted">{detail.note}</p>}
       </header>
@@ -215,21 +220,43 @@ export function LineInspector({
           Laufweg
         </div>
         <ol className="p-1.5">
-          {detail.stations.map(([id, name, isNew]) => (
-            <li key={id}>
-              <button
-                onClick={() => onFocusStation(id)}
-                className="flex w-full items-center gap-2 rounded-lg px-1.5 py-1 text-left text-[13px] hover:bg-subtle"
-              >
-                <span
-                  className="h-2 w-2 shrink-0 rounded-full ring-2"
-                  style={{ backgroundColor: isNew ? detail.color : 'transparent', color: detail.color }}
-                />
-                <span className="truncate">{name}</span>
-                {isNew && <span className="ml-auto shrink-0 text-[10px] uppercase text-muted">neu</span>}
-              </button>
-            </li>
-          ))}
+          {detail.stations.map(([id, name, isNew], i) => {
+            const passed = skips.has(id);
+            const inner = i > 0 && i < detail.stations.length - 1;
+            return (
+              <li key={id} className="flex items-center gap-1">
+                <button
+                  onClick={() => onFocusStation(id)}
+                  className="flex min-w-0 flex-1 items-center gap-2 rounded-lg px-1.5 py-1 text-left text-[13px] hover:bg-subtle"
+                >
+                  <span
+                    className="h-2 w-2 shrink-0 rounded-full ring-2"
+                    style={{
+                      backgroundColor: isNew && !passed ? detail.color : 'transparent',
+                      color: detail.color,
+                      opacity: passed ? 0.45 : 1,
+                    }}
+                  />
+                  <span className={`truncate ${passed ? 'text-muted' : ''}`}>{name}</span>
+                  {isNew && !canSkip && (
+                    <span className="ml-auto shrink-0 text-[10px] uppercase text-muted">neu</span>
+                  )}
+                </button>
+                {canSkip && inner && (
+                  <button
+                    onClick={() => onSetStop?.(id, passed)}
+                    aria-pressed={!passed}
+                    title={passed ? 'Hier halten lassen' : 'Ohne Halt durchfahren lassen'}
+                    className={`shrink-0 rounded-md px-1.5 py-0.5 text-[11px] ${
+                      passed ? 'text-muted ring-1 ring-line hover:bg-subtle' : 'bg-subtle hover:bg-line'
+                    }`}
+                  >
+                    {passed ? 'fährt durch' : 'hält'}
+                  </button>
+                )}
+              </li>
+            );
+          })}
         </ol>
       </section>
 

@@ -122,6 +122,12 @@ pub enum Command {
     },
     /// Regenerate the automatic stations of a line.
     RegenerateStations { line: LineId },
+    /// Let a line stop at a station or run through it.
+    SetLineStop {
+        line: LineId,
+        node: NodeId,
+        stops: bool,
+    },
 }
 
 fn yes() -> bool {
@@ -155,6 +161,13 @@ impl Command {
             Command::SetService { .. } => "Takt geändert".into(),
             Command::SetLineStyle { .. } => "Linie angepasst".into(),
             Command::RegenerateStations { .. } => "Stationen neu gesetzt".into(),
+            Command::SetLineStop { stops, .. } => {
+                if *stops {
+                    "Halt eingerichtet".into()
+                } else {
+                    "Halt aufgehoben".into()
+                }
+            }
         }
     }
 }
@@ -336,6 +349,7 @@ impl Editor {
         // that get saved and published — otherwise a scenario quietly changed
         // by a few thousand euro the moment it was written out.
         self.network.round_coordinates();
+        self.prune_skips();
         let inverse = invert(&before, &self.network);
         self.undo_stack.push(HistoryEntry {
             command: cmd,
@@ -530,10 +544,71 @@ impl Editor {
                 })
             }
             Command::RegenerateStations { line } => self.regenerate_stations(line),
+            Command::SetLineStop { line, node, stops } => {
+                let nodes = self.network.line_nodes(line);
+                let l = self
+                    .network
+                    .lines
+                    .get_mut(&line)
+                    .ok_or(EditError::UnknownLine(line))?;
+                if !stops && l.mode != Mode::Regional {
+                    return Err(EditError::Invalid(
+                        "Nur Regionalzüge fahren an Stationen vorbei".into(),
+                    ));
+                }
+                // Both ends stay stops, because a train that does not stop at
+                // its terminus has nowhere to let its passengers off.
+                match nodes.iter().position(|n| *n == node) {
+                    None => {
+                        return Err(EditError::Invalid(
+                            "Die Station liegt nicht an dieser Linie".into(),
+                        ))
+                    }
+                    Some(i) if !stops && (i == 0 || i + 1 == nodes.len()) => {
+                        return Err(EditError::Invalid(
+                            "An den Endstationen hält die Linie immer".into(),
+                        ))
+                    }
+                    Some(_) => {}
+                }
+                l.skips.retain(|n| *n != node);
+                if !stops {
+                    l.skips.push(node);
+                    l.skips.sort();
+                }
+                Ok(Diff {
+                    lines_changed: vec![line],
+                    ..Default::default()
+                })
+            }
         }
     }
 
     // ------------------------------------------------------------ helpers --
+
+    /// Forgets passed stations that a line no longer runs through or now ends
+    /// at, since a shortened or rerouted line would otherwise carry stale
+    /// entries and could pass through its own terminus.
+    fn prune_skips(&mut self) {
+        let ids: Vec<LineId> = self
+            .network
+            .lines
+            .values()
+            .filter(|l| !l.skips.is_empty())
+            .map(|l| l.id)
+            .collect();
+        for id in ids {
+            let nodes = self.network.line_nodes(id);
+            let inner = if nodes.len() > 2 {
+                &nodes[1..nodes.len() - 1]
+            } else {
+                &[][..]
+            };
+            if let Some(l) = self.network.lines.get_mut(&id) {
+                l.skips.retain(|n| inner.contains(n));
+            }
+        }
+    }
 
     fn new_node(
         &mut self,
@@ -884,6 +959,7 @@ impl Editor {
                 official_opening_year: None,
                 official_cost_eur: None,
                 external_id: None,
+                skips: Vec::new(),
             },
         );
         diff.lines_changed.push(id);
@@ -895,7 +971,7 @@ impl Editor {
             Mode::Ubahn => "U",
             Mode::Sbahn => "S",
             Mode::Tram => "T",
-            Mode::Regional => "R",
+            Mode::Regional => "RE",
         };
         for i in 1..100 {
             let candidate = format!("{prefix}{i}");
@@ -1043,6 +1119,7 @@ impl Editor {
                 official_opening_year: None,
                 official_cost_eur: None,
                 external_id: None,
+                skips: Vec::new(),
             },
         );
         // Where it goes, taken from the finished line.
@@ -1728,7 +1805,7 @@ fn default_color(mode: Mode) -> String {
         Mode::Ubahn => "#2563EB",
         Mode::Sbahn => "#16A34A",
         Mode::Tram => "#DB2777",
-        Mode::Regional => "#64748B",
+        Mode::Regional => "#475569",
     }
     .into()
 }
@@ -1785,6 +1862,14 @@ pub fn choose_infrastructure(
                 } else {
                     Infrastructure::Elevated
                 }
+            }
+            // A regional train runs on the main-line track wherever it can,
+            // and that includes the bridges and tunnels the railway already
+            // has, so the corridor comes before the water here.
+            Mode::Regional
+                if city.rail_corridor_share(&pts, f.regional_track_tolerance_m) > 0.6 =>
+            {
+                Infrastructure::ExistingRail
             }
             Mode::Sbahn | Mode::Regional => {
                 let in_corridor = city.rail_corridor_share(&pts, f.rail_corridor_radius_m);
@@ -2104,6 +2189,84 @@ mod tests {
         assert_eq!(l.mode, Mode::Ubahn);
         assert!(ed.network.line_nodes(l.id).len() == l.edges.len() + 1);
         assert!(ed.network.validate().is_empty());
+    }
+
+    /// A regional line drawn by hand a little beside an existing railway runs
+    /// on that railway, across the river too, while an S-Bahn drawn the same
+    /// way still needs a crossing of its own.
+    #[test]
+    fn a_regional_line_near_the_railway_runs_on_it_across_water() {
+        let mut city = crate::testing::demo_city_with_river();
+        city.rail = vec![crate::city::RailCorridor {
+            name: String::new(),
+            geo: vec![
+                Point::new(0.0, 6000.0).to_latlon(),
+                Point::new(5000.0, 6000.0).to_latlon(),
+            ],
+        }];
+        city.prepare();
+        let p = Params::default();
+        let drawn = [
+            Point::new(0.0, 6150.0).to_latlon(),
+            Point::new(5000.0, 6150.0).to_latlon(),
+        ];
+        assert_eq!(
+            choose_infrastructure(&city, &p, &drawn, Mode::Regional),
+            Infrastructure::ExistingRail
+        );
+        assert_ne!(
+            choose_infrastructure(&city, &p, &drawn, Mode::Sbahn),
+            Infrastructure::ExistingRail
+        );
+        let far = [
+            Point::new(0.0, 7500.0).to_latlon(),
+            Point::new(5000.0, 7500.0).to_latlon(),
+        ];
+        assert_ne!(
+            choose_infrastructure(&city, &p, &far, Mode::Regional),
+            Infrastructure::ExistingRail
+        );
+    }
+
+    /// A regional line can pass inner stations, but never its termini, and
+    /// other modes always stop. Undo brings the stop back, and shortening the
+    /// line forgets a passed station that has become its end.
+    #[test]
+    fn a_regional_line_passes_inner_stations_only() {
+        let net = crate::testing::demo_new_line(Mode::Regional, Infrastructure::ExistingRail, 6.0);
+        let mut ed = Editor::new(net, demo_city(), Params::default());
+        let line = ed.network.lines.values().find(|l| l.label == "N1").unwrap().id;
+        let nodes = ed.network.line_nodes(line);
+        let before = ed.network.clone();
+
+        ed.apply(Command::SetLineStop { line, node: nodes[1], stops: false })
+            .unwrap();
+        assert_eq!(ed.network.lines[&line].skips, vec![nodes[1]]);
+        assert!(ed
+            .apply(Command::SetLineStop { line, node: nodes[0], stops: false })
+            .is_err());
+        assert!(ed
+            .apply(Command::SetLineStop { line, node: *nodes.last().unwrap(), stops: false })
+            .is_err());
+        ed.undo().unwrap();
+        assert_eq!(ed.network, before);
+
+        let u1 = ed.network.lines.values().find(|l| l.label == "U1").unwrap().id;
+        let u1_nodes = ed.network.line_nodes(u1);
+        assert!(ed
+            .apply(Command::SetLineStop { line: u1, node: u1_nodes[1], stops: false })
+            .is_err());
+
+        // Passing the station next to the end, then cutting the end off.
+        let near_end = nodes[nodes.len() - 2];
+        ed.apply(Command::SetLineStop { line, node: near_end, stops: false })
+            .unwrap();
+        ed.apply(Command::ShortenLine { line, end: End::Finish, count: 1 })
+            .unwrap();
+        assert!(
+            ed.network.lines[&line].skips.is_empty(),
+            "the new terminus is still passed"
+        );
     }
 
     #[test]

@@ -20,10 +20,19 @@ const TOOL_SHORT: Record<Tool, string> = {
   delete: 'Weg',
 };
 
-const MODES: { id: Mode; label: string; icon: string; color: string }[] = [
-  { id: 'ubahn', label: 'U-Bahn', icon: 'U', color: 'bg-blue-600' },
-  { id: 'sbahn', label: 'S-Bahn', icon: 'S', color: 'bg-green-600' },
-  { id: 'tram', label: 'Tram', icon: 'T', color: 'bg-pink-600' },
+// The regional express runs on main-line track, existing or new, and can pass
+// stations at speed. Its label is short, since four buttons share the row.
+const MODES: { id: Mode; label: string; icon: string; color: string; hint: string }[] = [
+  { id: 'ubahn', label: 'U-Bahn', icon: 'U', color: 'bg-blue-600', hint: 'U-Bahn' },
+  { id: 'sbahn', label: 'S-Bahn', icon: 'S', color: 'bg-green-600', hint: 'S-Bahn' },
+  { id: 'tram', label: 'Tram', icon: 'T', color: 'bg-pink-600', hint: 'Straßenbahn' },
+  {
+    id: 'regional',
+    label: 'Regio',
+    icon: 'RE',
+    color: 'bg-slate-500',
+    hint: 'Regionalexpress auf Fernbahngleisen, der an Stationen vorbeifahren kann',
+  },
 ];
 
 /**
@@ -100,20 +109,21 @@ export function ToolRail({
 
 export function ModeSwitch({ mode, onMode }: { mode: Mode; onMode: (m: Mode) => void }) {
   return (
-    <div role="radiogroup" aria-label="Verkehrsmittel" className="flex gap-1 rounded-xl bg-subtle p-1">
+    <div role="radiogroup" aria-label="Verkehrsmittel" className="grid grid-cols-2 gap-1 rounded-xl bg-subtle p-1">
       {MODES.map((m) => (
         <button
           key={m.id}
           role="radio"
           aria-checked={mode === m.id}
+          title={m.hint}
           onClick={() => onMode(m.id)}
-          className={`flex h-9 min-w-0 flex-1 items-center justify-center gap-1.5 rounded-lg px-1 text-[12.5px] font-medium transition-all active:scale-95 ${
+          className={`flex h-9 min-w-0 items-center justify-center gap-1.5 rounded-lg px-1 text-[12.5px] font-medium transition-all active:scale-95 ${
             mode === m.id ? 'bg-surface shadow-sm' : 'text-muted'
           }`}
         >
           <span
             aria-hidden
-            className={`grid h-5 w-5 shrink-0 place-items-center rounded text-[11px] font-bold text-white ${m.color}`}
+            className={`grid h-5 min-w-5 shrink-0 place-items-center rounded px-0.5 text-[11px] font-bold text-white ${m.color}`}
           >
             {m.icon}
           </span>

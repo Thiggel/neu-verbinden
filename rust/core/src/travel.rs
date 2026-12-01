@@ -23,6 +23,98 @@ struct Link {
     mode: Mode,
 }
 
+/// Joins two nodes both ways, keeping the faster time where a link exists.
+fn add_link(
+    adjacency: &mut BTreeMap<NodeId, Vec<Link>>,
+    from: NodeId,
+    to: NodeId,
+    minutes: f64,
+    identity: LineId,
+    mode: Mode,
+) {
+    for (a, b) in [(from, to), (to, from)] {
+        let entry = adjacency.entry(a).or_default();
+        match entry.iter_mut().find(|k| k.to == b) {
+            Some(existing) => {
+                if minutes < existing.minutes {
+                    existing.minutes = minutes;
+                }
+                if !existing.lines.contains(&identity) {
+                    existing.lines.push(identity);
+                }
+            }
+            None => entry.push(Link {
+                to: b,
+                minutes,
+                lines: vec![identity],
+                mode,
+            }),
+        }
+    }
+}
+
+/// Adds a line that runs through some of its stations without stopping.
+///
+/// Each link joins two consecutive stops, so that a passenger can board and
+/// alight only where the train halts, and the time of the passed stations is
+/// the running time alone, without the dwell a stopping train spends there.
+fn add_express(
+    adjacency: &mut BTreeMap<NodeId, Vec<Link>>,
+    net: &Network,
+    ops: &OperationsParams,
+    l: &crate::model::Line,
+    identity: LineId,
+    only_in_service: bool,
+) {
+    let Some(&first) = net.line_nodes(l.id).first() else {
+        return;
+    };
+    let mut cur = first;
+    // The last stop and the running time since it, or none after a gap.
+    let mut from: Option<(NodeId, f64)> = Some((cur, 0.0));
+    for eid in &l.edges {
+        let Some(e) = net.edges.get(eid) else {
+            from = None;
+            continue;
+        };
+        let next = if e.from == cur {
+            e.to
+        } else if e.to == cur {
+            e.from
+        } else {
+            // A line whose edges do not follow on starts afresh here.
+            from = None;
+            e.to
+        };
+        if only_in_service && !e.runs_today() {
+            from = None;
+            cur = next;
+            continue;
+        }
+        let speed = ops.commercial_speed_kmh.get(e.mode).max(5.0);
+        let run = (e.length_km() / speed) * 60.0;
+        let stops = !l.skips.contains(&next);
+        match from {
+            Some((a, t)) if stops => {
+                let dwell = ops.dwell_seconds.get(e.mode) / 60.0;
+                add_link(adjacency, a, next, t + run + dwell, identity, e.mode);
+                from = Some((next, 0.0));
+            }
+            Some((a, t)) => {
+                // Running through saves the dwell, already left out above, and
+                // the time lost braking and pulling away, though never more
+                // than the track's own speed allows.
+                let saving = ops.pass_through_saving_s.get(e.mode) / 60.0;
+                let floor = e.length_km() / e.design_speed_kmh.max(5.0) * 60.0;
+                from = Some((a, t + (run - saving).max(floor)))
+            }
+            None if stops => from = Some((next, 0.0)),
+            None => {}
+        }
+        cur = next;
+    }
+}
+
 /// A routable view of the network.
 #[derive(Debug, Clone, Default)]
 pub struct TravelGraph {
@@ -84,6 +176,10 @@ impl TravelGraph {
                 .get(&(parent.label.as_str(), parent.mode))
                 .copied()
                 .unwrap_or(parent.id);
+            if !l.skips.is_empty() {
+                add_express(&mut adjacency, net, ops, l, identity, only_in_service);
+                continue;
+            }
             for eid in &l.edges {
                 let Some(e) = net.edges.get(eid) else {
                     continue;
@@ -94,25 +190,7 @@ impl TravelGraph {
                 let speed = ops.commercial_speed_kmh.get(e.mode).max(5.0);
                 let dwell = ops.dwell_seconds.get(e.mode) / 60.0;
                 let minutes = (e.length_km() / speed) * 60.0 + dwell;
-                for (a, b) in [(e.from, e.to), (e.to, e.from)] {
-                    let entry = adjacency.entry(a).or_default();
-                    match entry.iter_mut().find(|k| k.to == b) {
-                        Some(existing) => {
-                            if minutes < existing.minutes {
-                                existing.minutes = minutes;
-                            }
-                            if !existing.lines.contains(&identity) {
-                                existing.lines.push(identity);
-                            }
-                        }
-                        None => entry.push(Link {
-                            to: b,
-                            minutes,
-                            lines: vec![identity],
-                            mode: e.mode,
-                        }),
-                    }
-                }
+                add_link(&mut adjacency, e.from, e.to, minutes, identity, e.mode);
             }
         }
         let stations = adjacency
@@ -397,6 +475,34 @@ pub fn walk_minutes(distance_m: f64) -> f64 {
 mod tests {
     use super::*;
     use crate::testing::demo_network;
+
+    /// A regional express that passes stations at speed reaches its terminus
+    /// sooner than the same line stopping everywhere, and a passed station
+    /// cannot be boarded from it.
+    #[test]
+    fn an_express_is_faster_and_does_not_serve_passed_stations() {
+        use crate::model::{Infrastructure, Mode};
+        let stopping = crate::testing::demo_new_line(Mode::Regional, Infrastructure::ExistingRail, 12.0);
+        let line = *stopping.lines.values().find(|l| l.label == "N1").map(|l| &l.id).unwrap();
+        let nodes = stopping.line_nodes(line);
+        let mut express = stopping.clone();
+        let skipped: Vec<_> = nodes[1..nodes.len() - 1].iter().step_by(2).copied().collect();
+        express.lines.get_mut(&line).unwrap().skips = skipped.clone();
+
+        let ops = OperationsParams::default();
+        let slow = TravelGraph::build(&stopping, &ops, false).times_from(nodes[0]);
+        let fast = TravelGraph::build(&express, &ops, false).times_from(nodes[0]);
+        let end = *nodes.last().unwrap();
+        assert!(
+            fast[&end] < slow[&end] - 0.5 * skipped.len() as f64,
+            "express {:.1} min, stopping {:.1} min",
+            fast[&end],
+            slow[&end]
+        );
+        for n in &skipped {
+            assert!(!fast.contains_key(n), "a passed station was reached from the line");
+        }
+    }
 
     #[test]
     fn times_grow_along_a_line() {
