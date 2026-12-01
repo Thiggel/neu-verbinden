@@ -13,7 +13,7 @@ import { DraftActions } from '@/components/editor/DraftActions';
 import { LoadingScreen } from '@/components/LoadingScreen';
 import { Welcome } from '@/components/Welcome';
 import { Tour } from '@/components/Tour';
-import { MapHint } from '@/components/MapHint';
+import { MapHint, mapHintPending } from '@/components/MapHint';
 import { cityFiguresFrom, cmd, loadEngine, type WasmEngine } from '@/lib/engine';
 import { existingSwitchedOff, ownWorkOnly, scopeOf } from '@/lib/publish-scope';
 import type { DrawEstimate, EditorController } from '@/lib/controller';
@@ -120,8 +120,22 @@ export default function EditorPage() {
         const draftKey = `${DRAFT_KEY}-${city.id}`;
         try {
           const saved = localStorage.getItem(draftKey);
+          // A draft that is today's network and nothing else is what any
+          // change saved while the map still opened on that network alone.
+          // Restoring it would hide the plans from exactly those who came
+          // back, so it gives way to the first view. Only an exact match
+          // counts, since a moved station is work worth keeping.
+          const network = () => {
+            includeExisting(engine);
+            return JSON.stringify(JSON.parse(engine.toDocument('')).network);
+          };
+          let plain = '';
           if (saved) {
-            const info = engine.loadDocument(saved);
+            engine.loadTemplate('bestand');
+            plain = network();
+          }
+          const info = saved ? engine.loadDocument(saved) : null;
+          if (info && network() !== plain) {
             restored = info.title;
             // A saved document carries the parameters it was computed with, so
             // that a published record stays reproducible. An unfinished draft
@@ -132,7 +146,6 @@ export default function EditorPage() {
               engine.recalculateWithCurrentModel();
               staleModel = info.calculationVersion;
             }
-            includeExisting(engine);
             templateId = localStorage.getItem(`${DRAFT_TEMPLATE_KEY}-${city.id}`) ?? '';
           }
         } catch {
@@ -664,7 +677,7 @@ export default function EditorPage() {
             <button
               type="button"
               className="rail-pen"
-              onClick={() => setTool('draw')}
+              onClick={() => setTool(ui.tool === 'draw' ? 'select' : 'draw')}
               aria-label="Linie zeichnen"
               title="Linie zeichnen"
               aria-pressed={ui.tool === 'draw'}
@@ -743,6 +756,10 @@ export default function EditorPage() {
             schematic={ui.schematic}
             highlightLine={hoverLine ?? (sel?.kind === 'line' ? sel.id : null)}
             bright={bright}
+            // The note on a wide screen is about 240 pixels tall and covered
+            // the northern projects, U5 Ost in Hamburg and the U8 to the
+            // Märkisches Viertel in Berlin, which are the ones it talks about.
+            topInset={isDesktop && mapHintPending() ? 240 : 0}
             callouts={callouts}
             onCallout={(id) => handlePick('line', id)}
             onReady={(c, m) => {

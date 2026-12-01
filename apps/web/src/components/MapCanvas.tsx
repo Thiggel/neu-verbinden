@@ -47,6 +47,11 @@ interface Props {
    * has is the background to what is planned and drawn.
    */
   bright?: ReadonlySet<number> | null;
+  /**
+   * Room kept free at the top of the first frame, for a note that covers the
+   * map there, so that what the note talks about is not hidden under it.
+   */
+  topInset?: number;
   /** Planned projects to name on the map, with what each is worth alone. */
   callouts?: Callout[] | null;
   onCallout?: (id: number) => void;
@@ -101,6 +106,7 @@ export function MapCanvas({
   tool,
   focusNew = false,
   bright = null,
+  topInset = 0,
   callouts = null,
   onCallout,
 }: Props) {
@@ -120,7 +126,7 @@ export function MapCanvas({
       style: buildStyle(basemap, dark ? DARK : LIGHT, render, focusNew, bright),
       center: initialCenter ?? INITIAL.center,
       zoom: INITIAL.zoom,
-      ...(bounds ? { bounds, fitBoundsOptions: { padding: 12 } } : {}),
+      ...(bounds ? { bounds, fitBoundsOptions: { padding: { top: 12 + topInset, bottom: 12, left: 12, right: 12 } } } : {}),
       // Far enough out to see Kiel, Lüneburg and Rostock in one view.
       minZoom: 7.2,
       maxZoom: 17,

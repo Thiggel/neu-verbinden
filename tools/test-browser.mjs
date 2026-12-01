@@ -208,6 +208,41 @@ await check('der Bestand bleibt Teil der Rechnung, das Häkchen hebt ihn nur her
   await context.close();
 });
 
+await check('ein unveränderter Bestand aus einem früheren Besuch weicht den geplanten Vorhaben', async () => {
+  const { page, context } = await open();
+  await start(page);
+  // What a visit before the plans were shown first left behind: today's
+  // network alone, saved by any click.
+  await page.evaluate(() => {
+    const e = window.__engine;
+    e.loadTemplate('bestand');
+    localStorage.setItem('hh-draft-hamburg', e.toDocument('Mein Entwurf'));
+    localStorage.setItem('hh-draft-template-hamburg', 'bestand');
+  });
+  await page.reload({ waitUntil: 'domcontentloaded' });
+  await page.waitForFunction(() => (window.__map?.getSource?.('transit-lines')?.serialize?.()?.data?.features?.length ?? 0) > 0, null, { timeout: READY });
+  const planned = await page.evaluate(() =>
+    window.__engine.renderState().lines.filter((l) => l.source === 'planned' && l.included).length
+  );
+  assert(planned > 0, 'der alte Bestand-Entwurf verdeckt weiter die geplanten Vorhaben');
+  // A draft with work in it stays.
+  await page.evaluate(() => {
+    const e = window.__engine;
+    e.loadTemplate('bestand');
+    const id = e.renderState().lines.find((l) => l.source === 'planned').id;
+    e.setLineIncluded(id, true);
+    localStorage.setItem('hh-draft-hamburg', e.toDocument('Mein Entwurf'));
+    localStorage.setItem('hh-draft-template-hamburg', '');
+  });
+  await page.reload({ waitUntil: 'domcontentloaded' });
+  await page.waitForFunction(() => (window.__map?.getSource?.('transit-lines')?.serialize?.()?.data?.features?.length ?? 0) > 0, null, { timeout: READY });
+  const kept = await page.evaluate(() =>
+    window.__engine.renderState().lines.filter((l) => l.source === 'planned' && l.included).length
+  );
+  assert(kept === 1, `ein Entwurf mit einem Vorhaben kam mit ${kept} statt einem zurück`);
+  await context.close();
+});
+
 // -------------------------------------------------------- die Werkzeuge --
 
 await check('die Werkzeuge lassen sich mit der Tastatur wählen', async () => {

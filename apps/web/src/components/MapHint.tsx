@@ -15,6 +15,15 @@ import { useEffect, useState } from 'react';
 
 const KEY = 'hh-map-hint-off';
 
+/** Whether the note will open on this visit, read before the map is framed. */
+export function mapHintPending(): boolean {
+  try {
+    return !localStorage.getItem(KEY);
+  } catch {
+    return true;
+  }
+}
+
 export function MapHint({
   desktop,
   hidden,
