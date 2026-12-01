@@ -269,7 +269,7 @@ function ShareSheet({ input, onClose }: { input: ShareInput; onClose: () => void
         role="dialog"
         aria-modal="true"
         aria-label="Entwurf teilen"
-        className={`max-h-[100dvh] w-full max-w-[640px] overflow-y-auto rounded-t-3xl border border-line bg-paper p-4 shadow-2xl transition-all duration-200 sm:rounded-2xl ${
+        className={`max-h-[100dvh] w-full max-w-[640px] overflow-y-auto rounded-t-3xl border border-line bg-paper p-4 shadow-2xl transition-all duration-200 sm:max-h-[92vh] sm:rounded-2xl ${
           shown ? 'translate-y-0' : 'translate-y-4'
         }`}
       >
