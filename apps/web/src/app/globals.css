@@ -463,6 +463,9 @@ button, .btn, [role='radio'], [role='tab'] {
     transform 90ms ease;
 }
 button:active:not(:disabled), .btn:active:not(:disabled) { transform: scale(0.97); }
+/* A rail spans the full height, so shrinking it about its centre would pull
+   its label down by a finger's width; its hover colour is feedback enough. */
+button.rail:active:not(:disabled) { transform: none; }
 
 /* --- the one button that has to be noticed ------------------------------- */
 
