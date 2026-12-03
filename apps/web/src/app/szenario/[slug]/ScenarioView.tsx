@@ -14,6 +14,7 @@ import { existingSwitchedOff } from '@/lib/publish-scope';
 import type { CityFigures } from '@/lib/explanations';
 import { count, eur, eurPerYear, km, ratio, timeAgo } from '@/lib/format';
 import { askConfirm, askText, toast } from '@/components/Dialog';
+import { Loading } from '@/components/Loading';
 
 export function ScenarioView({ slug }: { slug: string }) {
   const [data, setData] = useState<ScenarioDetail | null>(null);
@@ -65,7 +66,9 @@ export function ScenarioView({ slug }: { slug: string }) {
     return (
       <div className="min-h-full bg-paper">
         <SiteHeader />
-        <main className="mx-auto max-w-3xl px-4 py-16 text-center text-[14px] text-muted">Wird geladen …</main>
+        <main className="mx-auto max-w-3xl px-4">
+          <Loading />
+        </main>
       </div>
     );
   }

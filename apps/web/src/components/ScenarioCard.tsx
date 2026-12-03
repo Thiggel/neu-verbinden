@@ -10,6 +10,20 @@ import { Icon } from './Icon';
 export function ScenarioCard({ s, highlight }: { s: ScenarioSummary; highlight?: string }) {
   return (
     <article className="flex flex-col rounded-2xl border border-line bg-surface p-4 transition-shadow hover:shadow-sm">
+      {/* The network first, because two plans are told apart faster by their
+          shape than by their titles. */}
+      <Link href={`/szenario/${s.slug}`} tabIndex={-1} aria-hidden className="-mx-1 -mt-1 mb-3 block overflow-hidden rounded-xl bg-subtle">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img
+          src={`/szenario/${encodeURIComponent(s.slug)}/vorschau`}
+          alt=""
+          width={480}
+          height={200}
+          loading="lazy"
+          decoding="async"
+          className="block aspect-[12/5] h-auto w-full"
+        />
+      </Link>
       <div className="flex min-w-0 items-center gap-2">
         <Link href={`/szenario/${s.slug}`} className="min-w-0 flex-1">
           <h3 className="truncate text-[15px] font-semibold leading-snug">{s.title}</h3>

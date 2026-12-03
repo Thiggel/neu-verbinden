@@ -6,6 +6,7 @@ import Link from 'next/link';
 import { SiteHeader } from '@/components/SiteHeader';
 import { api, ApiUnavailable, type ComparisonRow, type ScenarioSummary } from '@/lib/api';
 import { cityLabel, count, eur, km, ratio } from '@/lib/format';
+import { Loading } from '@/components/Loading';
 
 function formatValue(row: ComparisonRow, value: number) {
   if (row.unit === '€') return eur(value);
@@ -320,7 +321,7 @@ function Picker({
 
 export default function ComparePage() {
   return (
-    <Suspense fallback={<div className="p-8 text-[14px] text-muted">Wird geladen …</div>}>
+    <Suspense fallback={<Loading />}>
       <ComparePageInner />
     </Suspense>
   );

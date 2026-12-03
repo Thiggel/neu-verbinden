@@ -12,6 +12,7 @@ import Link from 'next/link';
 import { SiteHeader } from '@/components/SiteHeader';
 import { api, ApiError, session } from '@/lib/api';
 import { ask, toast } from '@/components/Dialog';
+import { Loading } from '@/components/Loading';
 
 export default function AccountPage() {
   const [user, setUser] = useState<{ handle: string; display_name: string } | null>(null);
@@ -105,7 +106,7 @@ export default function AccountPage() {
           Konto löschen.
         </p>
 
-        {state === 'laden' && <p className="mt-6 text-[14px] text-muted">Wird geladen …</p>}
+        {state === 'laden' && <Loading />}
 
         {state === 'fremd' && (
           <div className="mt-6 rounded-2xl border border-line bg-surface p-5">

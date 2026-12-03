@@ -7,6 +7,7 @@ import { ScenarioCard } from '@/components/ScenarioCard';
 import { CITY_KEY } from '@/lib/drafts';
 import { api, ApiUnavailable, type Board, type ScenarioSummary } from '@/lib/api';
 import { count, eur, eurPerYear, km, ratio } from '@/lib/format';
+import { Loading } from '@/components/Loading';
 
 const SORTS = [
   { key: 'neu', label: 'Neu' },
@@ -165,7 +166,7 @@ export default function DiscoverPage() {
         </div>
 
         {items === null ? (
-          <p className="text-[14px] text-muted">Wird geladen …</p>
+          <Loading />
         ) : offline ? (
           <EmptyState
             title="Der Server ist nicht erreichbar"

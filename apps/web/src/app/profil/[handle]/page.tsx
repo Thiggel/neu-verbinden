@@ -5,6 +5,7 @@ import { SiteHeader } from '@/components/SiteHeader';
 import { ScenarioCard } from '@/components/ScenarioCard';
 import { api, type ScenarioSummary } from '@/lib/api';
 import { count, eur, km } from '@/lib/format';
+import { Loading } from '@/components/Loading';
 
 export default function ProfilePage({ params }: { params: Promise<{ handle: string }> }) {
   const { handle } = use(params);
@@ -52,7 +53,7 @@ export default function ProfilePage({ params }: { params: Promise<{ handle: stri
         )}
 
         <div className="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-          {items === null && <p className="text-[14px] text-muted">Wird geladen …</p>}
+          {items === null && <Loading />}
           {items?.length === 0 && (
             <p className="text-[14px] text-muted">Noch keine veröffentlichten Entwürfe.</p>
           )}
