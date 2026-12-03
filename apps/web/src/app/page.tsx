@@ -28,7 +28,7 @@ import { useMediaQuery } from '@/hooks/useMediaQuery';
 
 import { CITY_KEY, DRAFT_KEY, DRAFT_TEMPLATE_KEY } from '@/lib/drafts';
 
-const EDIT_USED_KEY = 'hh-edit-used';
+const EDIT_NOTE_KEY = 'hh-edit-note-closed';
 
 /**
  * Which city to open.
@@ -322,7 +322,6 @@ export default function EditorPage() {
         return;
       }
       switch (e.key.toLowerCase()) {
-        case 'v': setTool('select'); break;
         case 'd': setTool('draw'); break;
         case 's': setTool('split'); break;
         case 'x': setTool('delete'); break;
@@ -370,20 +369,22 @@ export default function EditorPage() {
     [setTool]
   );
 
-  // The note beside the edit button shows until the mode has been used once.
-  const [editUsed, setEditUsed] = useState(true);
+  // The note beside the edit button shows whenever the mode is off, until it
+  // is closed, since the button alone does not say what it is for.
+  const [editNoteClosed, setEditNoteClosed] = useState(true);
   useEffect(() => {
     try {
-      setEditUsed(localStorage.getItem(EDIT_USED_KEY) === '1');
-    } catch {}
+      setEditNoteClosed(localStorage.getItem(EDIT_NOTE_KEY) === '1');
+    } catch {
+      setEditNoteClosed(false);
+    }
   }, []);
-  useEffect(() => {
-    if (!ui.editing) return;
-    setEditUsed(true);
+  const closeEditNote = () => {
+    setEditNoteClosed(true);
     try {
-      localStorage.setItem(EDIT_USED_KEY, '1');
+      localStorage.setItem(EDIT_NOTE_KEY, '1');
     } catch {}
-  }, [ui.editing]);
+  };
   const setMode = (m: UiState['mode']) => {
     useUi.setState({ mode: m });
     controllerRef.current?.setMode(m);
@@ -841,9 +842,20 @@ export default function EditorPage() {
               {editBar('top')}
             </div>
           )}
-          {isDesktop && !leftOpen && !ui.editing && !editUsed && !tour && (
+          {isDesktop && !leftOpen && !ui.editing && !editNoteClosed && !tour && (
             <div className="edit-callout left-3 top-3" role="note">
-              Neue Linie zeichnen oder verlängern
+              <button type="button" className="edit-callout-open" onClick={() => setEditing(true)}>
+                Eigene Linien zeichnen
+              </button>
+              <button
+                type="button"
+                className="edit-callout-close"
+                onClick={closeEditNote}
+                aria-label="Hinweis schließen"
+                title="Hinweis schließen"
+              >
+                ×
+              </button>
             </div>
           )}
 

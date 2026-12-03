@@ -47,7 +47,7 @@ const STEPS: Step[] = [
   {
     target: 'tools',
     title: 'Werkzeuge',
-    text: 'Mit „Zeichnen“ beginnst du eine neue Linie, mit „Halt einfügen“ ergänzt du eine Station und mit „Entfernen“ nimmst du etwas wieder heraus, während du mit „Ansehen“ Linien und Stationen nur anklickst, um mehr über sie zu erfahren. Setzt du beim Zeichnen an der Endhaltestelle einer Linie an, wird diese verlängert, und mit „Beenden“ verlässt du den Modus wieder.',
+    text: 'Mit „Zeichnen“ beginnst du eine neue Linie, mit „Halt einfügen“ ergänzt du eine Station und mit „Entfernen“ nimmst du etwas wieder heraus. Setzt du beim Zeichnen an der Endhaltestelle einer Linie an, wird diese verlängert, und mit „Beenden“ verlässt du den Modus wieder, um Linien und Stationen anzuklicken und mehr über sie zu erfahren.',
   },
   {
     target: 'map',

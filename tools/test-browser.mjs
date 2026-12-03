@@ -250,7 +250,7 @@ await check('die Werkzeuge lassen sich mit der Tastatur wählen', async () => {
   await start(page);
   // Asserting the button merely *exists* proves nothing — the first version of
   // this check did that and passed while the shortcut was untested.
-  for (const [key, label] of [['d', 'Zeichnen'], ['s', 'Halt einfügen'], ['x', 'Entfernen'], ['v', 'Ansehen']]) {
+  for (const [key, label] of [['d', 'Zeichnen'], ['s', 'Halt einfügen'], ['x', 'Entfernen']]) {
     await page.keyboard.press(key);
     const pressed = await page.evaluate((l) => {
       const b = [...document.querySelectorAll('button[aria-pressed]')].filter((x) =>

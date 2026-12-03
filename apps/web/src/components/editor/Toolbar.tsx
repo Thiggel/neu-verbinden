@@ -5,9 +5,9 @@ import { TOOL_LABEL, type Tool } from '@/lib/store';
 import type { Mode } from '@/lib/types';
 
 // Extending a line needs no tool of its own, since a line drawn onwards from
-// the end station of another of the same kind continues that line.
-const TOOLS: { id: Tool; icon: IconName; key: string; short: string }[] = [
-  { id: 'select', icon: 'eye', key: 'V', short: 'Ansehen' },
+// the end station of another of the same kind continues that line. Looking at
+// lines needs none either, since leaving the mode leaves the map to be looked at.
+const TOOLS: { id: Exclude<Tool, 'select'>; icon: IconName; key: string; short: string }[] = [
   { id: 'draw', icon: 'pen', key: 'D', short: 'Zeichnen' },
   { id: 'split', icon: 'stop', key: 'S', short: 'Halt' },
   { id: 'delete', icon: 'trash', key: 'X', short: 'Entfernen' },
@@ -114,7 +114,7 @@ export function EditModeBar({
       role="toolbar"
       aria-label="Werkzeuge"
       data-tour="tools"
-      className={`rounded-xl bg-subtle p-0.5 ${bottom ? 'grid grid-cols-4 gap-0.5' : 'flex gap-0.5'}`}
+      className={`rounded-xl bg-subtle p-0.5 ${bottom ? 'grid grid-cols-3 gap-0.5' : 'flex gap-0.5'}`}
     >
       {TOOLS.map((t) => (
         <button
