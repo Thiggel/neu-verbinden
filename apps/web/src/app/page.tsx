@@ -485,7 +485,7 @@ export default function EditorPage() {
   // that panel has to be open for the pick to have any visible effect.
   useEffect(() => {
     if (sel) setRightOpen(true);
-  }, [sel]);
+  }, [sel, setRightOpen]);
 
   const bright = useMemo(() => new Set(ui.brightLines), [ui.brightLines]);
 
