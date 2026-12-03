@@ -80,8 +80,8 @@ export function MapHint({
         </p>
       ) : (
         <p className="mt-2">
-          Unten wählst du das Werkzeug, mit dem du eigene Linien zeichnest, während du über „Analyse“ Kosten und
-          Nutzen vergleichst.
+          Über „Bearbeiten“ unten zeichnest du eigene Linien, während du über „Analyse“ Kosten und Nutzen
+          vergleichst.
         </p>
       )}
       <div className="mt-3 flex items-start justify-end gap-2">

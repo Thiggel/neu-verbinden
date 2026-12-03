@@ -39,6 +39,8 @@ export interface UiState {
   error: string | null;
 
   tool: Tool;
+  /** Whether the edit mode is on, in which the tools and the green rim show. */
+  editing: boolean;
   mode: Mode;
   infrastructure: string | null;
 
@@ -91,6 +93,7 @@ export const useUi = create<UiState>((set) => ({
   error: null,
 
   tool: 'select',
+  editing: false,
   mode: 'ubahn',
   infrastructure: null,
 

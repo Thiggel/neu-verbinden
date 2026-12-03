@@ -42,12 +42,12 @@ const STEPS: Step[] = [
   {
     target: 'mode',
     title: 'Verkehrsmittel',
-    text: 'Im Bereich „Bearbeiten“ legst du vor dem Zeichnen fest, ob die neue Linie eine U-Bahn, eine S-Bahn oder eine Straßenbahn werden soll, da Bauweise, Kosten und Fahrzeit davon abhängen.',
+    text: 'Im Bearbeitungsmodus, den der grüne Stift einschaltet, legst du vor dem Zeichnen fest, ob die neue Linie eine U-Bahn, eine S-Bahn, eine Straßenbahn oder ein Regionalexpress werden soll, da Bauweise, Kosten und Fahrzeit davon abhängen.',
   },
   {
     target: 'tools',
     title: 'Werkzeuge',
-    text: 'Mit „Zeichnen“ beginnst du eine neue Linie, mit „Weiterbauen“ verlängerst du eine bestehende, mit „Halt einfügen“ ergänzt du eine Station und mit „Entfernen“ nimmst du etwas wieder heraus, während du mit „Ansehen“ Linien und Stationen nur anklickst, um mehr über sie zu erfahren.',
+    text: 'Mit „Zeichnen“ beginnst du eine neue Linie, mit „Halt einfügen“ ergänzt du eine Station und mit „Entfernen“ nimmst du etwas wieder heraus, während du mit „Ansehen“ Linien und Stationen nur anklickst, um mehr über sie zu erfahren. Eine bestehende Linie verlängerst du über „Weiterbauen“ in ihrer Übersicht, und mit „Beenden“ verlässt du den Modus wieder.',
   },
   {
     target: 'map',

@@ -250,7 +250,7 @@ await check('die Werkzeuge lassen sich mit der Tastatur wählen', async () => {
   await start(page);
   // Asserting the button merely *exists* proves nothing — the first version of
   // this check did that and passed while the shortcut was untested.
-  for (const [key, label] of [['d', 'Zeichnen'], ['e', 'Weiterbauen'], ['s', 'Halt einfügen'], ['x', 'Entfernen'], ['v', 'Ansehen']]) {
+  for (const [key, label] of [['d', 'Zeichnen'], ['s', 'Halt einfügen'], ['x', 'Entfernen'], ['v', 'Ansehen']]) {
     await page.keyboard.press(key);
     const pressed = await page.evaluate((l) => {
       const b = [...document.querySelectorAll('button[aria-pressed]')].filter((x) =>
@@ -343,7 +343,7 @@ await check('eine Linie zeichnen, abschließen und rückgängig machen', async (
     `ein Strich erzeugt ${drawn.history - before.history} Schritte in der Historie`
   );
 
-  await page.getByRole('button', { name: 'Rückgängig' }).click();
+  await page.getByRole('button', { name: 'Rückgängig' }).first().click();
   await page.waitForFunction(
     (n) => window.__engine.renderState().lines.filter((l) => l.source === 'user').length === n,
     before.lines,
@@ -352,7 +352,7 @@ await check('eine Linie zeichnen, abschließen und rückgängig machen', async (
   const undone = await state(page);
   assert(undone.newKm === before.newKm, `nach dem Rückgängigmachen ${undone.newKm} statt ${before.newKm}`);
 
-  await page.getByRole('button', { name: 'Wiederholen' }).click();
+  await page.getByRole('button', { name: 'Wiederholen' }).first().click();
   await page.waitForFunction(
     (km) => +window.__engine.quickEstimate().newKm.toFixed(3) === km,
     drawn.newKm,
@@ -620,6 +620,8 @@ await check('auf einem Telefon sind Karte, Werkzeuge und Analyse erreichbar', as
   assert(offscreen.length === 0, `außerhalb des Bildschirms: ${offscreen.slice(0, 4).join(' · ')}`);
 
   // And drawing has to work by touch, which is the only way in on a phone.
+  // The tools only appear once the edit mode is on.
+  await page.getByRole('button', { name: 'Bearbeitungsmodus aktivieren' }).first().click();
   await page.getByRole('button', { name: /Zeichnen/ }).first().click();
   const box = await page.locator('canvas.maplibregl-canvas').boundingBox();
   for (const [fx, fy] of [[0.35, 0.4], [0.5, 0.5]]) {

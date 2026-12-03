@@ -2,12 +2,13 @@
 
 import { useRef } from 'react';
 import { HistoryButton, type HistoryState } from '@/components/editor/History';
+import { Icon } from '@/components/Icon';
 
 /**
  * What one does to the draft as a whole: step back and forward, keep it as a
  * file, open one, and show it to others.
  *
- * `layout="panel"` is the block at the top of the "Bearbeiten" panel;
+ * `layout="panel"` is the block at the top of the "Entwurf" panel;
  * `layout="bar"` is what a phone shows in the header instead: sharing alone.
  * Saving to a file is left out there, because there is no room and little use
  * for it, and the steps back and forward sit on the map, next to what they
@@ -46,10 +47,10 @@ export function DraftActions({
   const undoRedo = (
     <>
       <button className="btn btn-icon" onClick={onUndo} disabled={!canUndo} title="Rückgängig (⌘Z)" aria-label="Rückgängig">
-        ↶
+        <Icon name="undo" size={15} />
       </button>
       <button className="btn btn-icon" onClick={onRedo} disabled={!canRedo} title="Wiederholen (⇧⌘Z)" aria-label="Wiederholen">
-        ↷
+        <Icon name="redo" size={15} />
       </button>
     </>
   );
@@ -105,7 +106,8 @@ export function DraftActions({
           onClick={onLetter}
           title="Den Entwurf veröffentlichen und als Brief mit Karte und Kennzahlen an die zuständige Verwaltung schicken"
         >
-          ✉️ Brief an die Politik
+          <Icon name="mail" size={15} />
+          Brief an die Politik
         </button>
       )}
     </div>

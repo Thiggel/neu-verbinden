@@ -9,6 +9,7 @@
 // to press.
 
 import { useEffect, useRef, useState } from 'react';
+import { Icon } from '@/components/Icon';
 
 export interface HistoryState {
   done: string[];
@@ -86,9 +87,7 @@ export function HistoryButton({
                     className="flex w-full items-center gap-2 rounded-lg px-2 py-1.5 text-left text-[13px] text-muted hover:bg-subtle"
                     title="Wiederherstellen bis hierher"
                   >
-                    <span aria-hidden className="text-[10px]">
-                      ↷
-                    </span>
+                    <Icon name="redo" size={12} />
                     <span className="truncate line-through">{label}</span>
                   </button>
                 </li>
@@ -107,9 +106,7 @@ export function HistoryButton({
                     className="flex w-full items-center gap-2 rounded-lg px-2 py-1.5 text-left text-[13px] hover:bg-subtle"
                     title="Bis hierher zurücknehmen"
                   >
-                    <span aria-hidden className="text-[10px] text-muted">
-                      ↶
-                    </span>
+                    <Icon name="undo" size={12} className="text-muted" />
                     <span className="truncate">{label}</span>
                     {i === 0 && (
                       <span className="ml-auto shrink-0 text-[10px] uppercase text-muted">zuletzt</span>

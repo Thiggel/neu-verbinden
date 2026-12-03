@@ -7,7 +7,7 @@ import { MapCanvas } from '@/components/MapCanvas';
 import { Analysis } from '@/components/editor/Analysis';
 import { Layers } from '@/components/editor/Layers';
 import { LineInspector, StationInspector } from '@/components/editor/Inspector';
-import { ModeSwitch, ToolRail } from '@/components/editor/Toolbar';
+import { EditModeBar, EditModeButton } from '@/components/editor/Toolbar';
 import { BottomSheet } from '@/components/BottomSheet';
 import { ScenarioBar } from '@/components/editor/ScenarioBar';
 import { DraftActions } from '@/components/editor/DraftActions';
@@ -27,6 +27,8 @@ import { count, eur, eurRange, eurRangeShort, km } from '@/lib/format';
 import { useMediaQuery } from '@/hooks/useMediaQuery';
 
 import { CITY_KEY, DRAFT_KEY, DRAFT_TEMPLATE_KEY } from '@/lib/drafts';
+
+const EDIT_USED_KEY = 'hh-edit-used';
 
 /**
  * Which city to open.
@@ -80,7 +82,7 @@ export default function EditorPage() {
   // map and three choices rather than every control at once.
   const [leftOpen, setLeftOpen] = useState(false);
   const [rightOpen, setRightOpen] = useState(false);
-  const beforeTour = useRef<{ left: boolean; right: boolean } | null>(null);
+  const beforeTour = useRef<{ left: boolean; right: boolean; editing: boolean } | null>(null);
   const [estimate, setEstimate] = useState<DrawEstimate | null>(null);
   const [lastDiff, setLastDiff] = useState<Diff | null>(null);
   const saveTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -326,7 +328,11 @@ export default function EditorPage() {
         case 's': setTool('split'); break;
         case 'x': setTool('delete'); break;
         case 'enter': c.commitDraft(); break;
-        case 'escape': c.clearDraft(); setDrawing(0); break;
+        case 'escape':
+          // A line half drawn is dropped first, and only then the mode left.
+          if (c.hasDraft) { c.clearDraft(); setDrawing(0); }
+          else if (useUi.getState().editing) setEditing(false);
+          break;
         case 'backspace': if (c.hasDraft) { e.preventDefault(); c.undoDraftPoint(); } break;
       }
     };
@@ -341,7 +347,63 @@ export default function EditorPage() {
   const setTool = useCallback((t: Parameters<UiState['setTool']>[0]) => {
     useUi.getState().setTool(t);
     controllerRef.current?.setTool(t);
+    // Any tool that changes the map belongs to the edit mode, so choosing one,
+    // by key or from a line's inspector, switches the mode on.
+    if (t !== 'select' && !useUi.getState().editing) useUi.setState({ editing: true });
   }, []);
+
+  // Switching the mode on starts with the pen, since drawing is what most
+  // people come for; switching it off drops a half-drawn line and leaves the
+  // map to be looked at.
+  const setEditing = useCallback(
+    (on: boolean) => {
+      if (on) {
+        setTool('draw');
+        return;
+      }
+      controllerRef.current?.clearDraft();
+      setDrawing(0);
+      setEstimate(null);
+      useUi.getState().setTool('select');
+      controllerRef.current?.setTool('select');
+      useUi.setState({ editing: false });
+    },
+    [setTool]
+  );
+
+  // The note beside the edit button shows until the mode has been used once.
+  const [editUsed, setEditUsed] = useState(true);
+  useEffect(() => {
+    try {
+      setEditUsed(localStorage.getItem(EDIT_USED_KEY) === '1');
+    } catch {}
+  }, []);
+  useEffect(() => {
+    if (!ui.editing) return;
+    setEditUsed(true);
+    try {
+      localStorage.setItem(EDIT_USED_KEY, '1');
+    } catch {}
+  }, [ui.editing]);
+  const setMode = (m: UiState['mode']) => {
+    useUi.setState({ mode: m });
+    controllerRef.current?.setMode(m);
+  };
+  const editBar = (layout: 'top' | 'bottom', extra?: React.ReactNode) => (
+    <EditModeBar
+      tool={ui.tool}
+      onTool={setTool}
+      mode={ui.mode}
+      onMode={setMode}
+      onClose={() => setEditing(false)}
+      onUndo={() => controllerRef.current?.undo()}
+      onRedo={() => controllerRef.current?.redo()}
+      canUndo={engineRef.current?.canUndo() ?? false}
+      canRedo={engineRef.current?.canRedo() ?? false}
+      layout={layout}
+      extra={extra}
+    />
+  );
 
   // --------------------------------------------------------------- actions --
 
@@ -391,6 +453,9 @@ export default function EditorPage() {
   // ------------------------------------------------------------------ view --
 
   const quick = ui.quick;
+  // The running total speaks of what one has done oneself, not of what a
+  // chosen starting point already contains.
+  const ownWork = ui.history.done.length > 0;
   const sel = ui.selection;
 
   // Switching parts of the existing network off is a legitimate thing to try,
@@ -588,12 +653,15 @@ export default function EditorPage() {
   // The tour points at controls inside the panels, so it opens the panel a
   // step needs and, once it ends, puts both back as the visitor had them.
   const tourStep = (target: string) => {
+    // The vehicles and the tools live in the edit box, which is only there
+    // while the edit mode is on.
+    if (['mode', 'tools'].includes(target) && !useUi.getState().editing) setEditing(true);
     if (!isDesktop) return;
-    if (['mode', 'tools', 'lines', 'share'].includes(target)) setLeftOpen(true);
+    if (['lines', 'share'].includes(target)) setLeftOpen(true);
     if (target === 'analysis') setRightOpen(true);
   };
   const startTour = () => {
-    beforeTour.current = { left: leftOpen, right: rightOpen };
+    beforeTour.current = { left: leftOpen, right: rightOpen, editing: ui.editing };
     setTour(true);
   };
   const endTour = () => {
@@ -601,6 +669,7 @@ export default function EditorPage() {
     if (beforeTour.current) {
       setLeftOpen(beforeTour.current.left);
       setRightOpen(beforeTour.current.right);
+      if (!beforeTour.current.editing) setEditing(false);
       beforeTour.current = null;
     }
   };
@@ -674,31 +743,22 @@ export default function EditorPage() {
       <div className="relative flex min-h-0 flex-1">
         {/* Desktop: tools on the left, analysis on the right (plan §19). */}
         {isDesktop && !leftOpen && (
-          // The pen sits on the folded panel, so that drawing is one click away
-          // and the strip says that the map can be changed, not only opened.
+          // The edit button sits on the folded panel, so that changing the map
+          // is one click away and the strip says that it can be changed.
           <div className="flex shrink-0 flex-col border-r border-edge bg-paper">
-            <button
-              type="button"
-              className="rail-pen"
-              onClick={() => setTool(ui.tool === 'draw' ? 'select' : 'draw')}
-              aria-label="Linie zeichnen"
-              title="Linie zeichnen"
-              aria-pressed={ui.tool === 'draw'}
-            >
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-                <path d="M12 20h9" />
-                <path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z" />
-              </svg>
-            </button>
+            <EditModeButton
+              className={`rail-pen ${ui.editing ? 'invisible' : ''}`}
+              onClick={() => setEditing(true)}
+            />
             <button
               className="rail rail-left flex-1"
               onClick={() => setLeftOpen(true)}
               aria-expanded={false}
               aria-controls="linien-panel"
-              title="Linien zeichnen, ändern und den Entwurf speichern oder teilen"
+              title="Den Entwurf speichern, teilen oder als Brief schicken und Linien ein- und ausschalten"
             >
               <span aria-hidden>›</span>
-              <span className="rail-label">Bearbeiten</span>
+              <span className="rail-label">Entwurf</span>
             </button>
           </div>
         )}
@@ -706,34 +766,18 @@ export default function EditorPage() {
           <aside
             id="linien-panel"
             tabIndex={-1}
-            aria-label="Bearbeiten"
+            aria-label="Entwurf"
             className="flex w-[336px] shrink-0 flex-col border-r border-edge bg-paper"
           >
-            <PanelHead title="Bearbeiten" side="left" onClose={() => setLeftOpen(false)} />
+            <PanelHead title="Entwurf" side="left" onClose={() => setLeftOpen(false)} />
             <div className="border-b border-line p-3">
               <DraftActions {...draftActions} />
             </div>
-            <div className="border-b border-line p-3">
-              <div className="eyebrow mb-1.5">Zeichnen</div>
-              <div data-tour="mode">
-                <ModeSwitch
-                  mode={ui.mode}
-                  onMode={(m) => {
-                    useUi.setState({ mode: m });
-                    controllerRef.current?.setMode(m);
-                  }}
-                />
+            {!ui.editing && (
+              <div className="border-b border-line p-3">
+                <EditModeButton className="w-full" label="Bearbeitungsmodus" onClick={() => setEditing(true)} />
               </div>
-              <div className="mt-2" data-tour="tools">
-                <ToolRail tool={ui.tool} onTool={setTool} />
-              </div>
-              <p className="mt-2 text-[11px] leading-snug text-muted">
-                {ui.hint ??
-                  (ui.tool === 'draw' || ui.tool === 'extend'
-                    ? 'Jeder Klick setzt eine Station, während die App dazwischen weitere ergänzt. Ohne Maus wählst du die Karte an, zielst mit den Pfeiltasten, setzt mit der Leertaste eine Station und beendest die Linie mit Enter.'
-                    : 'Beim Zeichnen setzt jeder Klick eine Station, während die App dazwischen weitere ergänzt.')}
-              </p>
-            </div>
+            )}
             <div className="min-h-0 flex-1 overflow-y-auto" data-tour="lines">
               <Layers
                 lines={ui.render?.lines ?? []}
@@ -787,6 +831,20 @@ export default function EditorPage() {
             lastDiff={lastDiff}
           />
 
+          {/* The edit mode: a green rim around the map, and on a wide screen
+              the tools in one box at the top. */}
+          {ui.editing && <div aria-hidden className="edit-glow" />}
+          {ui.editing && isDesktop && (
+            <div className="pointer-events-none absolute inset-x-3 top-3 z-30 flex justify-center">
+              {editBar('top')}
+            </div>
+          )}
+          {isDesktop && !leftOpen && !ui.editing && !editUsed && !tour && (
+            <div className="edit-callout left-3 top-3" role="note">
+              Neue Linie zeichnen oder verlängern
+            </div>
+          )}
+
           {/* What the line being drawn would add, while it is being drawn. */}
           {/* Finishing a line, on a desktop.
               These three controls existed only in the phone layout. On a wide
@@ -834,8 +892,8 @@ export default function EditorPage() {
           )}
 
           {/* Live readout while drawing — the cost counter the plan asks for. */}
-          {quick && quick.newKm > 0 && isDesktop && (
-            <div className="pointer-events-none absolute left-3 top-3 z-20 rounded-xl border border-edge bg-surface/90 px-3 py-2 shadow-sm backdrop-blur">
+          {quick && quick.newKm > 0 && ownWork && isDesktop && (
+            <div className={`pointer-events-none absolute left-3 z-20 ${ui.editing ? 'top-32' : 'top-3'} rounded-xl border border-edge bg-surface/90 px-3 py-2 shadow-sm backdrop-blur`}>
               <div className="text-[11px] uppercase tracking-wide text-muted">
                 Das würde gebaut
               </div>
@@ -856,7 +914,7 @@ export default function EditorPage() {
               The four-line card covered a quarter of the map that was left. It
               gives way to the readout of the line being drawn, which says the
               more pressing thing at that moment. */}
-          {quick && quick.newKm > 0 && !isDesktop && !estimate && (
+          {quick && quick.newKm > 0 && ownWork && !isDesktop && !estimate && (
             <button
               className="absolute left-3 top-3 z-20 max-w-[calc(100%-11rem)] truncate rounded-lg border border-edge bg-surface/90 px-2.5 py-1.5 text-left text-[12px] font-medium tabular-nums shadow-sm backdrop-blur"
               onClick={() => useUi.setState({ sheet: 'half', selection: null })}
@@ -874,7 +932,7 @@ export default function EditorPage() {
             </div>
           )}
 
-          <MapHint desktop={isDesktop} hidden={tour || drawing > 0 || ui.tool !== 'select'} onTour={startTour} />
+          <MapHint desktop={isDesktop} hidden={tour || ui.editing} onTour={startTour} />
 
           {/* Mobile / tablet floating controls (plan §21). */}
           {!isDesktop && (
@@ -896,32 +954,34 @@ export default function EditorPage() {
                 )}
                 {/* While a line is being drawn the three buttons above are all
                     one needs, and the tools would only hide more of the map. */}
-                <div className={`rounded-2xl border border-edge bg-surface/95 p-2 shadow-lg backdrop-blur ${drawing > 0 ? 'hidden' : ''}`}>
-                  <div data-tour="mode">
-                    <ModeSwitch
-                      mode={ui.mode}
-                      onMode={(m) => {
-                        useUi.setState({ mode: m });
-                        controllerRef.current?.setMode(m);
-                      }}
-                    />
-                  </div>
-                  <div className="mt-2 flex items-center gap-1">
-                    <div data-tour="tools">
-                      <ToolRail tool={ui.tool} onTool={setTool} variant="compact" />
-                    </div>
-                    <button
+                {ui.editing ? (
+                  <div className={drawing > 0 ? 'hidden' : ''}>
+                    {editBar(
+                      'bottom',
+                      <button
                       data-tour="analysis"
-                      className="ml-auto btn shrink-0"
+                      className="btn shrink-0"
                       onClick={() => useUi.setState({ sheet: ui.sheet === 'closed' ? 'half' : 'closed', selection: null })}
                     >
                       Analyse
                     </button>
+                    )}
                   </div>
-                </div>
+                ) : (
+                  <div className="flex items-center gap-2 rounded-2xl border border-edge bg-surface/95 p-2 shadow-lg backdrop-blur">
+                    <EditModeButton className="h-10 flex-1" label="Bearbeiten" onClick={() => setEditing(true)} />
+                    <button
+                    data-tour="analysis"
+                    className="btn h-10 shrink-0"
+                    onClick={() => useUi.setState({ sheet: ui.sheet === 'closed' ? 'half' : 'closed', selection: null })}
+                  >
+                    Analyse
+                  </button>
+                  </div>
+                )}
               </div>
               <div className="absolute right-3 top-3 z-20 flex gap-1">
-                <DraftActions {...draftActions} layout="map" />
+                {!ui.editing && <DraftActions {...draftActions} layout="map" />}
                 <button
                   onClick={() => setSidebar(sidebar === 'layers' ? 'analysis' : 'layers')}
                   data-tour="lines"
@@ -962,7 +1022,7 @@ export default function EditorPage() {
           {toast && (
             <div
               role="status"
-              className={`absolute left-1/2 top-3 z-40 -translate-x-1/2 rounded-lg px-3 py-2 text-[13px] shadow-lg animate-rise ${
+              className={`absolute left-1/2 z-40 -translate-x-1/2 ${ui.editing && isDesktop ? 'top-32' : 'top-3'} rounded-lg px-3 py-2 text-[13px] shadow-lg animate-rise ${
                 toast.tone === 'warn' ? 'bg-rose-600 text-white' : 'bg-ink text-paper'
               }`}
             >

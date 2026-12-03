@@ -11,7 +11,7 @@ import { SiteIcon } from '@/components/NetworkMark';
  * and the two ways into the rest of the site.
  *
  * Everything that acts on the draft itself (undo, saving, sharing) lives in the
- * "Bearbeiten" panel, so that someone who has just arrived sees three choices
+ * "Entwurf" panel, so that someone who has just arrived sees three choices
  * here rather than ten. A phone has no such panel, so it passes the one action
  * it needs at hand, sharing, as `actions`; the guide, the way to the shared
  * drafts and the colour scheme then move into a menu, so that the bar fits on

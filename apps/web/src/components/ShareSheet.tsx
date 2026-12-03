@@ -17,6 +17,7 @@ import { drawShareCard, renderShareCard, type CardFormat, type CardStats } from 
 import type { RenderState } from '@/lib/types';
 import { BRAND } from '@/lib/brand-icons';
 import { toast } from './Dialog';
+import { Icon } from './Icon';
 
 export interface ShareInput {
   title: string;
@@ -209,14 +210,14 @@ function ShareSheet({ input, onClose }: { input: ShareInput; onClose: () => void
     {
       id: 'bluesky',
       label: 'Bluesky',
-      icon: '🦋',
+      icon: 'B',
       tint: '#0a7aff',
       href: `https://bsky.app/intent/compose?text=${encodeURIComponent(post)}`,
     },
     {
       id: 'mastodon',
       label: 'Mastodon',
-      icon: '🐘',
+      icon: 'M',
       tint: '#6364ff',
       href: `https://mastodonshare.com/?text=${encodeURIComponent(post)}`,
     },
@@ -237,21 +238,21 @@ function ShareSheet({ input, onClose }: { input: ShareInput; onClose: () => void
     {
       id: 'whatsapp',
       label: 'WhatsApp',
-      icon: '💬',
+      icon: 'W',
       tint: '#25d366',
       href: `https://wa.me/?text=${encodeURIComponent(post)}`,
     },
     {
       id: 'reddit',
       label: 'Reddit',
-      icon: '👽',
+      icon: 'r',
       tint: '#ff4500',
       href: `https://www.reddit.com/submit?url=${encodeURIComponent(input.url)}&title=${encodeURIComponent(input.title)}`,
     },
     {
       id: 'telegram',
       label: 'Telegram',
-      icon: '✈️',
+      icon: 'T',
       tint: '#229ed9',
       href: `https://t.me/share/url?url=${encodeURIComponent(input.url)}&text=${encodeURIComponent(text)}`,
     },
@@ -346,7 +347,8 @@ function ShareSheet({ input, onClose }: { input: ShareInput; onClose: () => void
                 await openLetterDialog({ ...input, cityId: input.cityId! });
               }}
             >
-              ✉️ Brief schreiben
+              <Icon name="mail" size={15} />
+              Brief schreiben
             </button>
           </div>
         )}

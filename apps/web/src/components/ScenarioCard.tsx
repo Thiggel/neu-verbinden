@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import type { ScenarioSummary } from '@/lib/api';
 import { cityLabel, count, eur, eurPerYear, km, ratio, timeAgo } from '@/lib/format';
+import { Icon } from './Icon';
 
 /**
  * The card the plan describes for shared proposals: the numbers that matter,
@@ -60,7 +61,10 @@ export function ScenarioCard({ s, highlight }: { s: ScenarioSummary; highlight?:
 
       <div className="mt-3 flex items-center gap-3 border-t border-line pt-2.5 text-[12px] text-muted">
         <span title="Stimmen">♥ {count(s.votes)}</span>
-        <span title="Kommentare">💬 {count(s.comment_count)}</span>
+        <span title="Kommentare" className="inline-flex items-center gap-1">
+          <Icon name="chat" size={12} />
+          {count(s.comment_count)}
+        </span>
         <span title="Forks">⑂ {count(s.forks)}</span>
         <span title="Aufrufe" className="ml-auto">
           {count(s.views)} Aufrufe
