@@ -6,6 +6,7 @@
 // that touches the network graph goes through it; nothing about topology,
 // geometry, cost or benefit is reimplemented here (plan §47).
 
+import { smoothRender } from './smooth';
 import type { CityFigures } from './explanations';
 import type {
   ComparisonRow,
@@ -215,6 +216,9 @@ export function loadEngine(
       scenariosText,
       paramsText
     ) as unknown as WasmEngine;
+    // Every reader of the geometry sees the stations joined by curves.
+    const straight = engine.renderState.bind(engine);
+    engine.renderState = () => smoothRender(straight());
     report('Fertig', 1);
     return {
       engine,

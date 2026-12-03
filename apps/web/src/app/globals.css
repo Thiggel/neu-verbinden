@@ -220,7 +220,7 @@
   }
   .edit-entry:hover { background: color-mix(in srgb, var(--edit) 12%, var(--surface)); }
   .rail-pen { margin: 0.625rem auto 0; }
-  .edit-bar { border: 2px solid var(--edit); }
+  .edit-bar { border: 1px solid var(--line); }
   /* The green rim around the map while it is being changed. */
   .edit-glow {
     pointer-events: none;

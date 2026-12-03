@@ -179,7 +179,7 @@ export function EditModeBar({
       }`}
     >
       <div className="flex items-center gap-2">
-        <span className="text-[11px] font-semibold uppercase tracking-wide text-[color:var(--edit-ink)]">
+        <span className="text-[12px] font-semibold text-[color:var(--edit-ink)]">
           Bearbeitungsmodus aktiv
         </span>
         <button
