@@ -55,7 +55,7 @@ export function Layers({
   );
 
   return (
-    <div className="space-y-3 p-3">
+    <div className="stagger space-y-3 p-3">
       {groups.map(([source, list]) => {
         const shown = (l: LineGeometry) => (source === 'existing' ? bright.has(l.id) : l.included);
         const on = list.filter(shown).length;

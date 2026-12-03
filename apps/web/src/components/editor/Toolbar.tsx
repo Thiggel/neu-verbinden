@@ -144,10 +144,10 @@ export function EditModeBar({
           role="radio"
           aria-checked={mode === m.id}
           aria-label={m.hint}
-          title={m.hint}
+          data-tip={m.hint}
           onClick={() => onMode(m.id)}
-          className={`grid h-8 min-w-8 place-items-center rounded-lg px-1 transition-all active:scale-95 ${
-            mode === m.id ? 'bg-subtle ring-2 ring-ink' : 'opacity-50 hover:opacity-100'
+          className={`tip ${bottom ? 'tip-above' : ''} grid h-8 min-w-8 place-items-center rounded-lg px-1 transition-all active:scale-95 ${
+            mode === m.id ? 'bg-subtle ring-2 ring-ink' : 'opacity-50 hover:opacity-100 focus-visible:opacity-100'
           }`}
         >
           <span aria-hidden className={`grid h-5 min-w-5 place-items-center rounded px-0.5 text-[11px] font-bold text-white ${m.color}`}>

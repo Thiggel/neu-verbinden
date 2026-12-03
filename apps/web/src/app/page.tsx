@@ -80,8 +80,25 @@ export default function EditorPage() {
   const [tour, setTour] = useState(false);
   // Both side panels start as narrow rails, so that a first visit shows the
   // map and three choices rather than every control at once.
-  const [leftOpen, setLeftOpen] = useState(false);
-  const [rightOpen, setRightOpen] = useState(false);
+  const [leftOpen, setLeftOpenNow] = useState(false);
+  const [rightOpen, setRightOpenNow] = useState(false);
+  // A panel being folded stays mounted until its closing motion has run, and
+  // any call that sets a panel's state ends that motion at once.
+  const [closing, setClosing] = useState<{ left: boolean; right: boolean }>({ left: false, right: false });
+  const setLeftOpen = useCallback((v: boolean) => {
+    setClosing((c) => (c.left ? { ...c, left: false } : c));
+    setLeftOpenNow(v);
+  }, []);
+  const setRightOpen = useCallback((v: boolean) => {
+    setClosing((c) => (c.right ? { ...c, right: false } : c));
+    setRightOpenNow(v);
+  }, []);
+  const fold = (side: 'left' | 'right') => setClosing((c) => ({ ...c, [side]: true }));
+  const folded = (side: 'left' | 'right') => (e: React.AnimationEvent) => {
+    if (e.target !== e.currentTarget || !closing[side]) return;
+    if (side === 'left') setLeftOpen(false);
+    else setRightOpen(false);
+  };
   const beforeTour = useRef<{ left: boolean; right: boolean; editing: boolean } | null>(null);
   const [estimate, setEstimate] = useState<DrawEstimate | null>(null);
   const [lastDiff, setLastDiff] = useState<Diff | null>(null);
@@ -770,17 +787,28 @@ export default function EditorPage() {
             id="linien-panel"
             tabIndex={-1}
             aria-label="Entwurf"
-            className="flex w-[336px] shrink-0 flex-col border-r border-edge bg-paper"
+            className={`pane flex w-[336px] shrink-0 flex-col border-r border-edge bg-paper ${
+              closing.left ? 'pane-closing' : 'pane-open'
+            }`}
+            onAnimationEnd={folded('left')}
           >
-            <PanelHead title="Entwurf" side="left" onClose={() => setLeftOpen(false)} />
+            <div className="flex h-full w-[336px] shrink-0 flex-col">
+            {ui.editing ? (
+              <PanelHead title="Entwurf" side="left" onClose={() => fold('left')} />
+            ) : (
+              // The pen stays where it stood on the folded rail and stretches
+              // into the labelled button, so that the eye can follow it.
+              <div className="flex items-center gap-1.5 border-b border-line py-2 pl-1.5 pr-1.5">
+                <EditModeButton className="pen-grow flex-1 px-2" label="Bearbeitungsmodus" onClick={() => setEditing(true)} />
+                <button className="btn btn-icon" onClick={() => fold('left')} aria-label="Entwurf einklappen" title="Einklappen">
+                  ‹
+                </button>
+              </div>
+            )}
+            <div className="stagger contents">
             <div className="border-b border-line p-3">
               <DraftActions {...draftActions} />
             </div>
-            {!ui.editing && (
-              <div className="border-b border-line p-3">
-                <EditModeButton className="w-full" label="Bearbeitungsmodus" onClick={() => setEditing(true)} />
-              </div>
-            )}
             <div className="min-h-0 flex-1 overflow-y-auto" data-tour="lines">
               <Layers
                 lines={ui.render?.lines ?? []}
@@ -790,6 +818,8 @@ export default function EditorPage() {
                 onHover={setHoverLine}
                 selectedLine={sel?.kind === 'line' ? sel.id : null}
               />
+            </div>
+            </div>
             </div>
           </aside>
         )}
@@ -1078,10 +1108,14 @@ export default function EditorPage() {
             data-tour="analysis"
             tabIndex={-1}
             aria-label="Analyse"
-            className="flex w-[360px] shrink-0 flex-col border-l border-edge bg-paper"
+            className={`pane flex w-[360px] shrink-0 justify-end border-l border-edge bg-paper ${
+              closing.right ? 'pane-closing' : 'pane-open'
+            }`}
+            onAnimationEnd={folded('right')}
           >
+            <div className="stagger flex h-full w-[360px] shrink-0 flex-col">
             {!inspector && (
-              <PanelHead title="Kosten und Nutzen" side="right" onClose={() => setRightOpen(false)} />
+              <PanelHead title="Kosten und Nutzen" side="right" onClose={() => fold('right')} />
             )}
             {inspector ? (
               <>
@@ -1101,6 +1135,7 @@ export default function EditorPage() {
                 result={ui.result}
               />
             )}
+            </div>
           </aside>
         )}
       </div>

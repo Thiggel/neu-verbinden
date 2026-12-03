@@ -744,6 +744,10 @@ await check('eine Verlängerung ist ein eigener, abschaltbarer Eintrag', async (
   const { page, context, errors } = await open();
   await start(page);
   const before = await state(page);
+  // The pen opens the editing pane, which slides in and narrows the map, so the
+  // terminus is located only once that motion has settled.
+  await page.keyboard.press('d');
+  await page.waitForTimeout(700);
 
   // Driven through the tool, not through the engine: the point of this check is
   // that pointing at the end of an existing line and drawing onwards produces
@@ -774,7 +778,6 @@ await check('eine Verlängerung ist ein eigener, abschaltbarer Eintrag', async (
   if (!target) skip('kein Linienende im sichtbaren Ausschnitt');
 
   const box = await page.locator('canvas.maplibregl-canvas').boundingBox();
-  await page.keyboard.press('d');
   // Drawing that starts at a terminus continues the line there, which the edit
   // bar says before the line is finished.
   await page.mouse.click(box.x + target.x, box.y + target.y);

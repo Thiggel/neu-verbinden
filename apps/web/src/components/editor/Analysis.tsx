@@ -167,8 +167,8 @@ function Overview({
   const h = result.headline;
   const nothing = h.investmentEur <= 0;
   return (
-    <div className="space-y-3 p-3">
-      <div className="grid grid-cols-2 gap-2">
+    <div className="stagger space-y-3 p-3">
+      <div className="stagger grid grid-cols-2 gap-2">
         <Metric
           label="Netz"
           explain="network"

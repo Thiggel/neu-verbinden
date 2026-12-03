@@ -89,6 +89,10 @@
     *::before,
     *::after {
       animation-duration: 0.001ms !important;
+      /* A staggered entrance would otherwise still hold each part back, and
+         a looping one would flicker at that speed. */
+      animation-delay: 0s !important;
+      animation-iteration-count: 1 !important;
       transition-duration: 0.001ms !important;
     }
   }
@@ -271,6 +275,34 @@
     transform: translateY(-50%) rotate(45deg);
     border-radius: 2px;
   }
+  /* A label that shows at once on hover or keyboard focus, for buttons that
+     carry only a letter, since the browser's own title shows late or not at all. */
+  .tip { position: relative; }
+  .tip::after {
+    content: attr(data-tip);
+    position: absolute;
+    left: 50%;
+    top: calc(100% + 6px);
+    z-index: 30;
+    width: max-content;
+    max-width: 15rem;
+    padding: 0.25rem 0.5rem;
+    border-radius: 0.375rem;
+    background: var(--ink);
+    color: var(--paper);
+    font-size: 11.5px;
+    font-weight: 500;
+    line-height: 1.35;
+    text-align: center;
+    white-space: normal;
+    pointer-events: none;
+    opacity: 0;
+    transform: translate(-50%, -2px);
+    transition: opacity 0.12s, transform 0.12s;
+  }
+  .tip-above::after { top: auto; bottom: calc(100% + 6px); transform: translate(-50%, 2px); }
+  .tip:hover::after,
+  .tip:focus-visible::after { opacity: 1; transform: translate(-50%, 0); }
   .rail-label {
     writing-mode: vertical-rl;
     white-space: nowrap;
@@ -497,4 +529,87 @@ button:active:not(:disabled), .btn:active:not(:disabled) { transform: scale(0.97
     opacity: 0.35;
     transform: translateX(0);
   }
+}
+
+/* ---- Motion: panels, their contents, pages and waiting -------------------- */
+
+/* A side panel opens out of its rail: the panel grows from the rail's width to
+   its own, while its contents keep their final width, so that they are
+   uncovered rather than squeezed. The map beside it resizes along. */
+@keyframes pane-open { from { width: 2.75rem; } }
+@keyframes pane-close { to { width: 2.75rem; } }
+.pane { overflow: hidden; }
+.pane-open { animation: pane-open 300ms cubic-bezier(0.22, 1, 0.36, 1); }
+.pane-closing { animation: pane-close 200ms cubic-bezier(0.4, 0, 1, 1) forwards; }
+.pane-closing > * { opacity: 0; transition: opacity 120ms; }
+
+/* The parts of an opening panel rise one after the other, like bubbles, in the
+   order in which they are read. The fill keeps each one hidden until its turn
+   without holding a transform afterwards, which would trap fixed dialogs. */
+@keyframes bubble {
+  from { opacity: 0; transform: translateY(8px) scale(0.96); }
+  70% { opacity: 1; transform: translateY(-1px) scale(1.005); }
+  to { opacity: 1; transform: none; }
+}
+.stagger > * { animation: bubble 340ms cubic-bezier(0.2, 0.9, 0.3, 1.1) backwards; animation-delay: 360ms; }
+.stagger > :nth-child(1) { animation-delay: 90ms; }
+.stagger > :nth-child(2) { animation-delay: 140ms; }
+.stagger > :nth-child(3) { animation-delay: 190ms; }
+.stagger > :nth-child(4) { animation-delay: 240ms; }
+.stagger > :nth-child(5) { animation-delay: 280ms; }
+.stagger > :nth-child(6) { animation-delay: 310ms; }
+.stagger > :nth-child(7) { animation-delay: 335ms; }
+
+/* The pen keeps its place when the panel opens and stretches out into the
+   labelled button, so that the eye can follow it. */
+@keyframes pen-grow {
+  from { max-width: 2rem; }
+  to { max-width: 24rem; }
+}
+.pen-grow { overflow: hidden; white-space: nowrap; animation: pen-grow 380ms cubic-bezier(0.22, 1, 0.36, 1) 60ms backwards; }
+.pen-grow > span { animation: bubble 260ms ease-out 220ms backwards; }
+
+/* A new page fades in. Only the opacity moves, since a transform on the page
+   would make it the frame of every fixed dialog inside it for that time. */
+@keyframes page-in { from { opacity: 0; } }
+.page-enter { animation: page-in 220ms ease-out; }
+/* A full load, as after signing in, crossfades where the browser can. */
+@view-transition { navigation: auto; }
+
+/* Four stations on a short line light up in turn while something loads. */
+.loader {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 5.5rem;
+  height: 1rem;
+}
+.loader::before {
+  content: '';
+  position: absolute;
+  inset: 50% 0.25rem auto;
+  height: 3px;
+  margin-top: -1.5px;
+  border-radius: 2px;
+  background: var(--line);
+}
+.loader i {
+  position: relative;
+  width: 0.75rem;
+  height: 0.75rem;
+  border: 3px solid var(--edit);
+  border-radius: 999px;
+  background: var(--paper);
+  animation: station 1.2s ease-in-out infinite;
+}
+.loader i:nth-child(2) { animation-delay: 0.15s; }
+.loader i:nth-child(3) { animation-delay: 0.3s; }
+.loader i:nth-child(4) { animation-delay: 0.45s; }
+@keyframes station {
+  0%, 60%, 100% { transform: scale(0.75); background: var(--paper); }
+  25% { transform: scale(1.15); background: var(--edit); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .loader i { animation: none; transform: none; }
 }
