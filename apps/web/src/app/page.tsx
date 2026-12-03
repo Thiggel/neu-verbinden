@@ -324,7 +324,6 @@ export default function EditorPage() {
       switch (e.key.toLowerCase()) {
         case 'v': setTool('select'); break;
         case 'd': setTool('draw'); break;
-        case 'e': setTool('extend'); break;
         case 's': setTool('split'); break;
         case 'x': setTool('delete'); break;
         case 'enter': c.commitDraft(); break;
@@ -402,6 +401,9 @@ export default function EditorPage() {
       canRedo={engineRef.current?.canRedo() ?? false}
       layout={layout}
       extra={extra}
+      extension={ui.extension}
+      asNew={ui.extendAsNew}
+      onAsNew={(on) => useUi.setState({ extendAsNew: on })}
     />
   );
 
@@ -536,9 +538,9 @@ export default function EditorPage() {
           detail={d}
           infrastructures={engine.allowedInfrastructure(d.mode)}
           onExtend={(end) => {
-            controllerRef.current?.setExtendTarget({ line: d.id, end });
-            setTool('extend');
-            showToast('Tippe an, wohin die Linie weitergehen soll, denn jeder Klick verlängert sie um eine Station.');
+            setTool('draw');
+            controllerRef.current?.startFrom(d.id, end);
+            showToast('Zeichne von der Endhaltestelle aus weiter, denn die Linie wird beim Abschließen verlängert.');
           }}
           onShorten={(end) => controllerRef.current?.run(cmd.shortenLine(d.id, end, 1))}
           onDelete={() => {

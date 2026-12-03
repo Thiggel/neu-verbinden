@@ -10,7 +10,7 @@ import type { GeoJSONSource, Map as MlMap, MapMouseEvent, MapTouchEvent } from '
 import { cmd, type WasmEngine } from './engine';
 import { transitSources } from './basemap';
 import type { Diff, Mode, RenderState, SnapResult, StationPreview } from './types';
-import type { Tool } from './store';
+import { useUi, type Tool } from './store';
 
 /** Great-circle distance in metres between two [lon, lat] pairs. */
 function haversine(a: [number, number], b: [number, number]) {
@@ -61,7 +61,6 @@ export class EditorController {
   private cursor: SnapResult | null = null;
   private tool: Tool = 'select';
   private mode: Mode = 'ubahn';
-  private extendTarget: { line: number; end: 'start' | 'finish' } | null = null;
   /** Touch input needs a bigger snap radius and a floating cursor (plan §23). */
   private coarsePointer = false;
   private raf = 0;
@@ -95,8 +94,7 @@ export class EditorController {
     // user for an event the tool generated itself. So: commit a real draft,
     // and otherwise clear quietly.
     this.on('dblclick', () => {
-      const extending = this.tool === 'extend' && this.extendTarget;
-      if (this.draftPoints.length >= 2 || extending) this.commitDraft();
+      if (this.draftPoints.length >= 2) this.commitDraft();
       else this.clearDraft();
     });
     this.on('mouseout', () => {
@@ -128,8 +126,7 @@ export class EditorController {
       this.cb.onMessage('Die gezeichnete Linie wurde übernommen.');
     }
     this.tool = tool;
-    if (tool !== 'draw' && tool !== 'extend') this.clearDraft();
-    if (tool !== 'extend') this.extendTarget = null;
+    if (tool !== 'draw') this.clearDraft();
     this.map.getCanvas().style.cursor = tool === 'select' ? '' : 'crosshair';
     this.map.doubleClickZoom[tool === 'draw' ? 'disable' : 'enable']();
   }
@@ -139,9 +136,73 @@ export class EditorController {
     if (this.draft.length) this.renderPreview();
   }
 
-  setExtendTarget(target: { line: number; end: 'start' | 'finish' } | null) {
-    this.extendTarget = target;
-    this.clearDraft();
+  /**
+   * Start drawing at one end of a line, so that the drawing continues it.
+   *
+   * The draft simply begins at the line's end station, and finishing it turns
+   * it into an extension like any other line drawn from there.
+   */
+  startFrom(line: number, end: 'start' | 'finish') {
+    try {
+      const detail = this.engine.lineDetail(line);
+      const nodeId =
+        end === 'start' ? detail.stations[0]?.[0] : detail.stations[detail.stations.length - 1]?.[0];
+      if (nodeId == null) return;
+      const s = this.engine.stationDetail(nodeId);
+      this.clearDraft();
+      this.mode = detail.mode;
+      useUi.setState({ mode: detail.mode });
+      this.draft.push({ lat: s.lat, lon: s.lon });
+      this.updateExtension();
+      this.renderPreview();
+      this.cb.onCursor(this.cursor, this.draft.length);
+    } catch {
+      /* a line that is gone has no end to start from */
+    }
+  }
+
+  /**
+   * The line a draft would continue: one of the same kind whose end station
+   * the draft starts or finishes on. A line drawn onwards from a terminus is
+   * almost always meant as that line's extension, and asking for a separate
+   * tool first was a step most people never found.
+   */
+  private extensionOf(points: { lat: number; lon: number }[]) {
+    if (points.length < 2) return null;
+    let render: RenderState;
+    try {
+      render = this.engine.renderState();
+    } catch {
+      return null;
+    }
+    const at = (p: { lat: number; lon: number }) => {
+      for (const line of render.lines) {
+        if (!line.included || line.mode !== this.mode || line.stations.length < 2) continue;
+        const ends: ['start' | 'finish', number][] = [
+          ['start', line.stations[0]],
+          ['finish', line.stations[line.stations.length - 1]],
+        ];
+        for (const [end, id] of ends) {
+          const st = render.stations.find((s) => s.id === id);
+          // Snapping puts a point exactly on a station, so a few metres is
+          // already generous.
+          if (st && haversine([st.lon, st.lat], [p.lon, p.lat]) < 5) return { line: line.id, label: line.label, end };
+        }
+      }
+      return null;
+    };
+    const first = at(points[0]);
+    if (first) return { ...first, points: points.slice(1) };
+    const last = at(points[points.length - 1]);
+    if (last) return { ...last, points: points.slice(0, -1).reverse() };
+    return null;
+  }
+
+  /** Tell the edit bar which line the draft would continue, if any. */
+  private updateExtension() {
+    const ext = this.extensionOf(this.draft);
+    const label = ext?.label ?? null;
+    if (useUi.getState().extension !== label) useUi.setState({ extension: label });
   }
 
   get draftPoints() {
@@ -189,7 +250,7 @@ export class EditorController {
   }
 
   private handleMove(lngLat: { lng: number; lat: number }) {
-    if (this.tool !== 'draw' && this.tool !== 'extend') {
+    if (this.tool !== 'draw') {
       this.cursor = null;
       this.cb.onCursor(null, 0);
       return;
@@ -215,25 +276,7 @@ export class EditorController {
   }
 
   private anchor(): { lat: number; lon: number } | null {
-    if (this.draft.length) return this.draft[this.draft.length - 1];
-    return this.anchorOfExtension();
-  }
-
-  /** The station a pending extension grows out of. */
-  private anchorOfExtension(): { lat: number; lon: number } | null {
-    if (this.tool !== 'extend' || !this.extendTarget) return null;
-    try {
-      const detail = this.engine.lineDetail(this.extendTarget.line);
-      const nodeId =
-        this.extendTarget.end === 'start'
-          ? detail.stations[0]?.[0]
-          : detail.stations[detail.stations.length - 1]?.[0];
-      if (nodeId == null) return null;
-      const s = this.engine.stationDetail(nodeId);
-      return { lat: s.lat, lon: s.lon };
-    } catch {
-      return null;
-    }
+    return this.draft.length ? this.draft[this.draft.length - 1] : null;
   }
 
   // ----------------------------------------------------------------- click --
@@ -263,7 +306,6 @@ export class EditorController {
       case 'select':
         return this.pickAt(lngLat);
       case 'draw':
-      case 'extend':
         return this.addDraftPoint(lngLat);
       case 'split':
         return this.splitAt(lngLat);
@@ -328,15 +370,6 @@ export class EditorController {
   }
 
   private addDraftPoint(lngLat: { lng: number; lat: number }) {
-    // "Weiterbauen" with nothing picked yet: the first tap chooses which line
-    // to grow. Before this, the tool silently did nothing unless the line had
-    // been selected in the sidebar first — which is not how anyone expects a
-    // tool to behave.
-    if (this.tool === 'extend' && !this.extendTarget) {
-      if (this.pickExtendTarget(lngLat)) return;
-      this.cb.onMessage('Tippe auf das Ende einer Linie, die du weiterbauen willst.', 'warn');
-      return;
-    }
     const origin = this.anchor();
     const snap = this.engine.snapPoint(
       lngLat.lng,
@@ -355,54 +388,15 @@ export class EditorController {
       return;
     }
     this.draft.push(p);
-    // Extending is one click, one station: the line simply grows to where you
-    // pointed, and the next click grows it again. Making the user confirm an
-    // extension is a step with nothing in it.
-    if (this.tool === 'extend' && this.extendTarget) {
-      this.commitDraft();
-      return;
-    }
+    this.updateExtension();
     this.renderPreview();
     this.cb.onCursor(snap, this.draft.length);
-  }
-
-  /**
-   * Choose the line end nearest the tap, and start extending it.
-   *
-   * Only line *ends* qualify: a line can grow at its terminus, not out of its
-   * middle — that would be a branch, which is a different command.
-   */
-  private pickExtendTarget(lngLat: { lng: number; lat: number }): boolean {
-    const render = this.engine.renderState();
-    const reach = this.pickRadius() * 2.2;
-    let best: { line: number; end: 'start' | 'finish'; d: number } | null = null;
-    for (const line of render.lines) {
-      if (!line.included || line.stations.length < 2) continue;
-      const ends: ['start' | 'finish', number][] = [
-        ['start', line.stations[0]],
-        ['finish', line.stations[line.stations.length - 1]],
-      ];
-      for (const [end, id] of ends) {
-        const st = render.stations.find((s) => s.id === id);
-        if (!st) continue;
-        const d = haversine([st.lon, st.lat], [lngLat.lng, lngLat.lat]);
-        if (d <= reach && (!best || d < best.d)) best = { line: line.id, end, d };
-      }
-    }
-    if (!best) return false;
-    const line = render.lines.find((l) => l.id === best!.line);
-    this.extendTarget = { line: best.line, end: best.end };
-    this.mode = line?.mode ?? this.mode;
-    this.cb.onMessage(
-      `Tippe an, wohin ${line?.label ?? 'die Linie'} weitergebaut werden soll.`,
-      'info'
-    );
-    return true;
   }
 
   /** Remove the last draft point. */
   undoDraftPoint() {
     this.draft.pop();
+    this.updateExtension();
     this.renderPreview();
     this.cb.onCursor(this.cursor, this.draft.length);
   }
@@ -410,6 +404,8 @@ export class EditorController {
   clearDraft() {
     this.draft = [];
     this.cursor = null;
+    if (useUi.getState().extension || useUi.getState().extendAsNew)
+      useUi.setState({ extension: null, extendAsNew: false });
     if (this.estimateTimer) clearTimeout(this.estimateTimer);
     this.cb.onEstimate(null);
     this.setSource('preview', EMPTY);
@@ -419,18 +415,14 @@ export class EditorController {
 
   commitDraft() {
     const points = this.draftPoints;
-    // When extending, the line's own end is the first point — so a single
-    // click is already a segment.
-    const extending = this.tool === 'extend' && this.extendTarget;
-    if (points.length < (extending ? 1 : 2)) {
-      this.cb.onMessage(
-        extending ? 'Tippe zuerst an, wohin die Linie weitergehen soll.' : 'Eine Linie braucht mindestens zwei Punkte.',
-        'warn'
-      );
+    if (points.length < 2) {
+      this.cb.onMessage('Eine Linie braucht mindestens zwei Punkte.', 'warn');
       return;
     }
-    if (extending) {
-      this.run(cmd.extendLine(this.extendTarget!.line, this.extendTarget!.end, points, true, points));
+    const ext = useUi.getState().extendAsNew ? null : this.extensionOf(points);
+    if (ext) {
+      this.run(cmd.extendLine(ext.line, ext.end, ext.points, true, ext.points));
+      this.cb.onMessage(`${ext.label} wurde verlängert.`);
     } else {
       this.run(cmd.drawLine(this.mode, points, { color: MODE_COLOR[this.mode], anchors: points }));
     }
@@ -472,12 +464,6 @@ export class EditorController {
 
   private renderPreview() {
     const pts: [number, number][] = [];
-    // An extension grows out of the line's existing end, so that end belongs in
-    // the preview even before the first click.
-    if (this.tool === 'extend' && this.extendTarget) {
-      const a = this.anchorOfExtension();
-      if (a) pts.push([a.lon, a.lat]);
-    }
     pts.push(...this.draft.map((p) => [p.lon, p.lat] as [number, number]));
     if (this.cursor) {
       const c: [number, number] = [this.cursor.geo.lon, this.cursor.geo.lat];
@@ -532,7 +518,7 @@ export class EditorController {
       })),
     });
     this.lastPreviewStations = previews;
-    if (this.tool !== 'extend') this.schedulePreviewEstimate(pts);
+    this.schedulePreviewEstimate(pts);
   }
 
   lastPreviewStations: StationPreview[] = [];

@@ -300,7 +300,7 @@ export function MapCanvas({
   // Working without a pointer: the map's own arrow keys pan the ground under a
   // fixed centre, so the centre is the cursor. Space places a station there,
   // Enter finishes the line, Backspace takes back the last point.
-  const keyboardTool = tool === 'draw' || tool === 'extend';
+  const keyboardTool = tool === 'draw';
   useEffect(() => {
     if (!map) return;
     const el = map.getCanvasContainer();

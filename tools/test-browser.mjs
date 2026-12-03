@@ -759,7 +759,8 @@ await check('eine Verlängerung ist ein eigener, abschaltbarer Eintrag', async (
       s.lat > b.getSouth() + 0.02 &&
       s.lat < b.getNorth() - 0.06;
     for (const line of r.lines) {
-      if (line.source !== 'existing' || !line.included || line.stations.length < 3) continue;
+      // A U-Bahn, since that is what the pen draws until told otherwise.
+      if (line.source !== 'existing' || line.mode !== 'ubahn' || !line.included || line.stations.length < 3) continue;
       for (const end of [line.stations[0], line.stations[line.stations.length - 1]]) {
         const st = r.stations.find((s) => s.id === end);
         if (st && inView(st)) {
@@ -773,11 +774,14 @@ await check('eine Verlängerung ist ein eigener, abschaltbarer Eintrag', async (
   if (!target) skip('kein Linienende im sichtbaren Ausschnitt');
 
   const box = await page.locator('canvas.maplibregl-canvas').boundingBox();
-  await page.keyboard.press('e');
-  // First click picks the end to continue, the second draws the new terminus.
+  await page.keyboard.press('d');
+  // Drawing that starts at a terminus continues the line there, which the edit
+  // bar says before the line is finished.
   await page.mouse.click(box.x + target.x, box.y + target.y);
   await page.waitForTimeout(400);
   await page.mouse.click(box.x + target.x + 90, box.y + target.y - 70);
+  await page.getByText(`Verlängert ${target.label}`).first().waitFor({ timeout: 5000 });
+  await page.keyboard.press('Enter');
   await page.waitForFunction(
     (n) => window.__engine.renderState().lines.filter((l) => l.source === 'user').length > n,
     before.lines,

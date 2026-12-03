@@ -4,8 +4,8 @@ import { Icon, type IconName } from '@/components/Icon';
 import { TOOL_LABEL, type Tool } from '@/lib/store';
 import type { Mode } from '@/lib/types';
 
-// Extending a line is reached from the line itself, in its inspector, so it has
-// no button here; while it is active, "Zeichnen" stands for it.
+// Extending a line needs no tool of its own, since a line drawn onwards from
+// the end station of another of the same kind continues that line.
 const TOOLS: { id: Tool; icon: IconName; key: string; short: string }[] = [
   { id: 'select', icon: 'eye', key: 'V', short: 'Ansehen' },
   { id: 'draw', icon: 'pen', key: 'D', short: 'Zeichnen' },
@@ -20,12 +20,8 @@ const DESCRIPTION: Record<Tool, { mouse: string; touch: string }> = {
     touch: 'Tippe eine Linie oder Station an, um zu sehen, was dahintersteckt.',
   },
   draw: {
-    mouse: 'Jeder Klick setzt eine Station, während die App dazwischen weitere ergänzt, bis du mit Enter oder einem Doppelklick abschließt.',
-    touch: 'Jedes Tippen setzt eine Station, während die App dazwischen weitere ergänzt, bis du mit „Fertig“ abschließt.',
-  },
-  extend: {
-    mouse: 'Jeder Klick verlängert die gewählte Linie um eine Station.',
-    touch: 'Jedes Tippen verlängert die gewählte Linie um eine Station.',
+    mouse: 'Neue Linien zeichnen oder eine bestehende verlängern, indem du an einer Endhaltestelle ansetzt. Mit Enter oder einem Doppelklick schließt du ab.',
+    touch: 'Neue Linien zeichnen oder eine bestehende verlängern, indem du an einer Endhaltestelle ansetzt. Mit „Fertig“ schließt du ab.',
   },
   split: {
     mouse: 'Klicke auf eine Strecke, um dort eine zusätzliche Station einzufügen.',
@@ -90,6 +86,9 @@ export function EditModeBar({
   canRedo,
   layout,
   extra,
+  extension,
+  asNew,
+  onAsNew,
 }: {
   tool: Tool;
   onTool: (t: Tool) => void;
@@ -103,9 +102,12 @@ export function EditModeBar({
   layout: 'top' | 'bottom';
   /** A further control at the end of the second row, such as "Analyse". */
   extra?: React.ReactNode;
+  /** The line the draft would continue, or null while it is a new line. */
+  extension: string | null;
+  asNew: boolean;
+  onAsNew: (on: boolean) => void;
 }) {
   const bottom = layout === 'bottom';
-  const active = tool === 'extend' ? 'draw' : tool;
 
   const tools = (
     <div
@@ -119,12 +121,12 @@ export function EditModeBar({
           key={t.id}
           type="button"
           onClick={() => onTool(t.id)}
-          aria-pressed={active === t.id}
+          aria-pressed={tool === t.id}
           aria-label={TOOL_LABEL[t.id]}
           title={`${TOOL_LABEL[t.id]} (Taste ${t.key})`}
           className={`flex items-center justify-center gap-1.5 rounded-lg font-medium transition-all active:scale-95 ${
             bottom ? 'h-11 flex-col gap-0.5 text-[10.5px]' : 'h-8 px-2.5 text-[12.5px]'
-          } ${active === t.id ? 'bg-ink text-paper shadow-sm' : 'text-muted hover:bg-surface hover:text-ink'}`}
+          } ${tool === t.id ? 'bg-ink text-paper shadow-sm' : 'text-muted hover:bg-surface hover:text-ink'}`}
         >
           <Icon name={t.icon} size={bottom ? 17 : 15} />
           <span aria-hidden={bottom || undefined}>{bottom ? t.short : TOOL_LABEL[t.id]}</span>
@@ -208,9 +210,31 @@ export function EditModeBar({
           {history}
         </div>
       )}
-      <p className={`mt-1.5 text-[11.5px] leading-snug text-muted ${bottom ? 'line-clamp-2' : 'w-0 min-w-full'}`}>
-        {description}
-      </p>
+      {extension ? (
+        // While a draft starts or ends at another line's terminus, the bar says
+        // which line it continues and offers to keep it separate instead.
+        <div
+          role="status"
+          className={`mt-1.5 flex items-center gap-2 text-[11.5px] leading-snug ${bottom ? '' : 'w-0 min-w-full'}`}
+        >
+          <span className={asNew ? 'text-muted' : 'font-medium text-[color:var(--edit-ink)]'}>
+            {asNew ? 'Wird eine neue Linie' : `Verlängert ${extension}`}
+          </span>
+          <label className="ml-auto flex shrink-0 items-center gap-1.5 text-muted">
+            <input
+              type="checkbox"
+              checked={asNew}
+              onChange={(e) => onAsNew(e.target.checked)}
+              className="h-3.5 w-3.5 accent-slate-900 dark:accent-slate-100"
+            />
+            als neue Linie
+          </label>
+        </div>
+      ) : (
+        <p className={`mt-1.5 text-[11.5px] leading-snug text-muted ${bottom ? 'line-clamp-2' : 'w-0 min-w-full'}`}>
+          {description}
+        </p>
+      )}
     </section>
   );
 }

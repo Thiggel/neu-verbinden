@@ -16,7 +16,7 @@ import type {
   StationDetail,
 } from './types';
 
-export type Tool = 'select' | 'draw' | 'extend' | 'split' | 'delete';
+export type Tool = 'select' | 'draw' | 'split' | 'delete';
 export type SheetState = 'closed' | 'collapsed' | 'half' | 'full';
 export type PanelTab =
   | 'analysis'
@@ -42,6 +42,10 @@ export interface UiState {
   /** Whether the edit mode is on, in which the tools and the green rim show. */
   editing: boolean;
   mode: Mode;
+  /** The line the draft would continue, by its label, or null for a new line. */
+  extension: string | null;
+  /** Draw the line as a new one even though it starts at another line's end. */
+  extendAsNew: boolean;
   infrastructure: string | null;
 
   render: RenderState | null;
@@ -95,6 +99,8 @@ export const useUi = create<UiState>((set) => ({
   tool: 'select',
   editing: false,
   mode: 'ubahn',
+  extension: null,
+  extendAsNew: false,
   infrastructure: null,
 
   render: null,
@@ -139,8 +145,7 @@ export const useUi = create<UiState>((set) => ({
 
 export const TOOL_HINT: Record<Tool, string> = {
   select: 'Tippe eine Linie oder Station an, um zu sehen, was dahintersteckt.',
-  draw: 'Jeder Klick setzt eine Station, während die App dazwischen weitere ergänzt, bis du die Linie mit Enter oder einem Doppelklick beendest.',
-  extend: 'Jeder Klick verlängert die gewählte Linie um eine Station, wodurch auch die Kosten steigen.',
+  draw: 'Jeder Klick setzt eine Station, während die App dazwischen weitere ergänzt, bis du die Linie mit Enter oder einem Doppelklick beendest. Setzt du an der Endhaltestelle einer Linie an, wird diese verlängert.',
   split: 'Tippe auf eine Strecke, um dort eine zusätzliche Station einzufügen.',
   delete: 'Tippe an, was wieder verschwinden soll.',
 };
@@ -148,7 +153,6 @@ export const TOOL_HINT: Record<Tool, string> = {
 export const TOOL_LABEL: Record<Tool, string> = {
   select: 'Ansehen',
   draw: 'Zeichnen',
-  extend: 'Weiterbauen',
   split: 'Halt einfügen',
   delete: 'Entfernen',
 };
